@@ -40,7 +40,7 @@ composeRules = "0.6.8"
 # javaLauncher or jdkHome, so there is no way to hand it an older JDK short of downgrading
 # the whole daemon. 2.x (group dev.detekt) is built on the Kotlin 2 analysis API and runs
 # clean here. Move to 2.0.0 final when it ships; do not "fix" this by reverting to 1.23.8.
-detekt = "2.0.0-alpha.6"
+detekt = "2.0.0-alpha.7"
 easylauncher = "6.4.1"
 
 [libraries]
