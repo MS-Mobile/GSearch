@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
@@ -37,10 +38,14 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -54,17 +59,25 @@ private val BUTTON_HEIGHT = 56.dp
 private val OUTER_CORNER = 28.dp
 private val INNER_CORNER = 8.dp
 private val BUTTON_GAP = 4.dp
+private val SCREEN_PADDING = 20.dp
+private val BACK_BUTTON_SIZE = 48.dp
+private const val BACK_BUTTON_ALPHA = 0.9f
 
 /**
  * A scrolling column with [buttonBar] fixed over its bottom edge, so that the buttons are in
  * reach however long the content is. The content scrolls behind the bar, and its last item
  * stops clear of it.
+ *
+ * @param onBack adds a back button, which floats over the top so that it is always in reach too.
+ *  Only the button does: the title beside it scrolls away with the rest.
  */
 @Composable
 internal fun ButtonBarScreen(
+    title: String,
     buttonBar: @Composable () -> Unit,
     spacing: Dp,
     modifier: Modifier = Modifier,
+    onBack: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Scaffold(
@@ -73,7 +86,7 @@ internal fun ButtonBarScreen(
         contentWindowInsets = WindowInsets.safeDrawing,
     ) { insets ->
         val direction = LocalLayoutDirection.current
-        Column(
+        Box(
             modifier = Modifier
                 // Activities are edge-to-edge from API 35 on, so without this the heading
                 // sits underneath the status bar clock.
@@ -82,14 +95,62 @@ internal fun ButtonBarScreen(
                     top = insets.calculateTopPadding(),
                     end = insets.calculateEndPadding(direction),
                 )
-                .verticalScroll(rememberScrollState())
-                // Inside the scroll, unlike the rest: this is what lets content pass behind
-                // the bar instead of being cut off above it.
-                .padding(bottom = insets.calculateBottomPadding())
-                .padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(spacing),
-            content = content,
-        )
+                .semantics { isTraversalGroup = true },
+        ) {
+            Column(
+                modifier = Modifier
+                    .verticalScroll(rememberScrollState())
+                    // Inside the scroll, unlike the rest: this is what lets content pass behind
+                    // the bar instead of being cut off above it.
+                    .padding(bottom = insets.calculateBottomPadding())
+                    .padding(SCREEN_PADDING),
+                verticalArrangement = Arrangement.spacedBy(spacing),
+            ) {
+                ScreenTitle(title, besideBackButton = onBack != null)
+                content()
+            }
+            if (onBack != null) {
+                FloatingBackButton(onClick = onBack, modifier = Modifier.padding(SCREEN_PADDING))
+            }
+        }
+    }
+}
+
+@Composable
+private fun ScreenTitle(text: String, besideBackButton: Boolean) {
+    Box(
+        modifier = if (besideBackButton) {
+            Modifier
+                .heightIn(min = BACK_BUTTON_SIZE)
+                .padding(start = BACK_BUTTON_SIZE + 16.dp)
+        } else {
+            Modifier
+        },
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        Text(text = text, style = MaterialTheme.typography.headlineSmall)
+    }
+}
+
+/** See-through, so it has no shadow: that would show through the button as a dark ring. */
+@Composable
+private fun FloatingBackButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Surface(
+        onClick = onClick,
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = BACK_BUTTON_ALPHA),
+        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        modifier = modifier
+            .size(BACK_BUTTON_SIZE)
+            // Drawn last to be on top, but still the first thing a screen reader reaches.
+            .semantics { traversalIndex = -1f },
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                painter = painterResource(R.drawable.ic_arrow_back),
+                contentDescription = stringResource(R.string.config_back_description),
+            )
+        }
     }
 }
 

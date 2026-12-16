@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -108,6 +107,12 @@ fun ConfigScreen(
     fun saveArrangement() = onArrangementChange(order.toList(), enabledInOrder())
 
     ButtonBarScreen(
+        title = if (widgetNumber == null) {
+            stringResource(R.string.config_title)
+        } else {
+            stringResource(R.string.config_picker_widget, widgetNumber)
+        },
+        onBack = onBack,
         modifier = modifier,
         spacing = 20.dp,
         buttonBar = {
@@ -134,8 +139,6 @@ fun ConfigScreen(
             }
         },
     ) {
-        ConfigTitle(widgetNumber = widgetNumber, onBack = onBack)
-
         WidgetPreview(actions = enabledInOrder(), opacityPercent = opacity.value.roundToInt())
 
         Text(
@@ -175,33 +178,6 @@ fun ConfigScreen(
             // update for every pixel of slider travel.
             onValueChangeFinished = { onOpacityChange(opacity.value.roundToInt()) },
             modifier = Modifier.testTag("opacity_slider"),
-        )
-    }
-}
-
-/** The heading, with a way back to the list of widgets when there is one to go back to. */
-@Composable
-private fun ConfigTitle(widgetNumber: Int?, onBack: (() -> Unit)?) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        if (onBack != null) {
-            IconButton(
-                onClick = onBack,
-                // Lines the arrow itself up with the content below, not its touch area.
-                modifier = Modifier.offset(x = (-12).dp),
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_arrow_back),
-                    contentDescription = stringResource(R.string.config_back_description),
-                )
-            }
-        }
-        Text(
-            text = if (widgetNumber == null) {
-                stringResource(R.string.config_title)
-            } else {
-                stringResource(R.string.config_picker_widget, widgetNumber)
-            },
-            style = MaterialTheme.typography.headlineSmall,
         )
     }
 }

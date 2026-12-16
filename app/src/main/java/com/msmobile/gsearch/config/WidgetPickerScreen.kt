@@ -36,16 +36,13 @@ fun WidgetPickerScreen(
     modifier: Modifier = Modifier,
 ) {
     ButtonBarScreen(
+        title = stringResource(R.string.config_picker_title),
         modifier = modifier,
         spacing = 16.dp,
         buttonBar = {
             if (showAddAnother) ButtonBar { AddAnotherButton(onClick = onAddAnother) }
         },
     ) {
-        Text(
-            text = stringResource(R.string.config_picker_title),
-            style = MaterialTheme.typography.headlineSmall,
-        )
         Text(
             text = stringResource(R.string.config_picker_hint),
             style = MaterialTheme.typography.bodyMedium,
