@@ -12,8 +12,8 @@ import androidx.core.content.edit
  * the ones builds up to 0.9.0 used for the single configuration all widgets shared. That is
  * what carries an existing widget's look through the upgrade without a migration step.
  *
- * Because an unconfigured widget reads the template live, changing the template would
- * change that widget too. Call [detachFromTemplate] first.
+ * An unconfigured widget reads the template live, so changing the template changes that
+ * widget too. The settings screen only edits it while no widget is placed.
  */
 class WidgetConfigStore(private val prefs: SharedPreferences) {
 
@@ -72,14 +72,6 @@ class WidgetConfigStore(private val prefs: SharedPreferences) {
                 key(KEY_OPACITY, appWidgetId),
                 percent.coerceIn(0, WidgetConfig.MAX_OPACITY_PERCENT),
             )
-        }
-    }
-
-    /** Gives each widget its own copy of whatever it still reads from the template. */
-    fun detachFromTemplate(appWidgetIds: IntArray) {
-        appWidgetIds.forEach { id ->
-            setArrangement(id, order = displayOrder(id), enabled = actions(id))
-            setOpacityPercent(id, opacityPercent(id))
         }
     }
 

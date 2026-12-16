@@ -15,7 +15,7 @@ those preferences.
 The settings screen doubles as the app: it opens from the launcher icon and from the
 widget's own long-press menu, and every edit saves and re-renders the widget immediately.
 Each widget keeps its own settings. The long-press menu edits that widget; the launcher icon edits
-the only widget there is, or, with none or several placed, what the next one starts from.
+the only widget there is, or shows them all to pick from when there are several.
 
 ## Screenshots
 
@@ -91,7 +91,9 @@ com.msmobile.gsearch/
 ├── config/             # Settings screen (Compose, Material 3)
 │   ├── ConfigActivity.kt          # Launcher entry + the widget's `android:configure` target
 │   ├── ConfigScreen.kt            # Switches, drag-to-reorder, opacity slider, pin-to-home
-│   ├── WidgetToConfigure.kt       # Which widget the screen edits
+│   ├── ConfigTarget.kt            # Which widget the screen edits
+│   ├── WidgetPickerScreen.kt      # Asks which, when several are placed
+│   ├── ButtonBar.kt               # The buttons fixed to the bottom of both
 │   └── *PreviewConfigProvider.kt  # The states pinned to screenshot references
 ├── intents/
 │   └── SearchIntents.kt           # The verified intents, including what does not work

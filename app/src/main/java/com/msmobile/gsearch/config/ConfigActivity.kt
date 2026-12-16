@@ -6,6 +6,7 @@ import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.annotation.ChecksSdkIntAtLeast
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -28,18 +29,17 @@ import com.msmobile.gsearch.widget.WidgetRefresh
  *
  * Serves two entry points with the same UI — the launcher icon, and the launcher's
  * long-press "settings" entry on the widget itself (declared as `android:configure`).
- * The second says which widget it is for and edits only that one. The first cannot, so what
- * it edits depends on how many widgets there are: see [widgetToConfigure].
+ * The second says which widget it is for and edits only that one. The first cannot, so with
+ * several widgets placed it asks: see [configTarget].
  */
 class ConfigActivity : ComponentActivity() {
 
     private val store by lazy { WidgetConfigStore(this) }
 
-    /** The widget being edited; null edits what new widgets start from. */
-    private var appWidgetId by mutableStateOf<Int?>(null)
+    private var target by mutableStateOf<ConfigTarget>(ConfigTarget.NewWidget)
 
-    /** Whether to explain why the screen is not showing any of the placed widgets. */
-    private var hasSeveralWidgets by mutableStateOf(false)
+    /** The widget tapped in the picker; null until one is, and again after going back. */
+    private var picked by mutableStateOf<Int?>(null)
 
     /**
      * Redraws the bar on every visit, not only on edits: an action's availability can change
@@ -63,7 +63,21 @@ class ConfigActivity : ComponentActivity() {
      */
     override fun onResume() {
         super.onResume()
-        resolveWidget()
+        resolveTarget()
+    }
+
+    /**
+     * Forgets the picked widget once the app is left, so that coming back asks again. Without
+     * this the screen would open on whichever widget was edited last, with nothing to say so.
+     */
+    override fun onStop() {
+        super.onStop()
+        if (!isChangingConfigurations) picked = null
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        picked?.let { outState.putInt(KEY_PICKED, it) }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -87,17 +101,39 @@ class ConfigActivity : ComponentActivity() {
             )
         }
 
-        resolveWidget()
+        picked = savedInstanceState?.takeIf { KEY_PICKED in it.keySet() }?.getInt(KEY_PICKED)
+        resolveTarget()
         setContent {
             GSearchTheme {
-                // The screen holds its own state, so a different widget needs a fresh one.
-                key(appWidgetId) { WidgetSettings(appWidgetId) }
+                when (val current = target) {
+                    is ConfigTarget.Choose -> WidgetPicker(current.appWidgetIds)
+
+                    is ConfigTarget.Widget -> {
+                        BackHandler(enabled = picked != null) { pick(null) }
+                        // The screen holds its own state, so a different widget needs a fresh one.
+                        key(current.appWidgetId) { WidgetSettings(current.appWidgetId) }
+                    }
+
+                    ConfigTarget.NewWidget -> WidgetSettings(appWidgetId = null)
+                }
             }
         }
     }
 
     @Composable
+    private fun WidgetPicker(appWidgetIds: List<Int>) {
+        WidgetPickerScreen(
+            widgets = appWidgetIds.map(::placedWidget),
+            showAddAnother = canPinWidget(),
+            onPick = ::pick,
+            onAddAnother = ::requestPinWidget,
+        )
+    }
+
+    /** @param appWidgetId null sets up what the first widget will start from. */
+    @Composable
     private fun WidgetSettings(appWidgetId: Int?) {
+        val isPicked = picked != null
         ConfigScreen(
             // Unavailable actions are left out of the list entirely rather than
             // shown disabled: there is nothing the user could do to switch them on.
@@ -108,29 +144,54 @@ class ConfigActivity : ComponentActivity() {
             initialOpacity = store.opacityPercent(appWidgetId),
             showAddToHomeScreen = appWidgetId == null && canPinWidget(),
             onArrangementChange = { order, actions ->
-                save(appWidgetId) { store.setArrangement(appWidgetId, order, actions) }
+                store.setArrangement(appWidgetId, order, actions)
+                WidgetRefresh.request(this)
             },
             onOpacityChange = { percent ->
-                save(appWidgetId) { store.setOpacityPercent(appWidgetId, percent) }
+                store.setOpacityPercent(appWidgetId, percent)
+                WidgetRefresh.request(this)
             },
             onAddToHomeScreen = ::requestPinWidget,
-            onDone = ::finish,
-            showNewWidgetsHint = appWidgetId == null && hasSeveralWidgets,
+            // From the picker, the list is where the user came from and may have more to change.
+            onDone = { if (isPicked) pick(null) else finish() },
+            // Only when the app was opened for its one widget. A widget's own settings entry
+            // is about that widget, and the picker has this button itself.
+            showAddAnother = appWidgetId != null && requestedWidget() == null &&
+                !isPicked && canPinWidget(),
+            widgetNumber = if (isPicked) {
+                placedWidgets().sorted().indexOf(
+                    appWidgetId,
+                ) + 1
+            } else {
+                null
+            },
+            onBack = if (isPicked) ({ pick(null) }) else null,
         )
     }
 
-    private fun save(appWidgetId: Int?, write: () -> Unit) {
-        // Widgets nobody has configured still read the template, so they need their own copy
-        // before it changes or they would change with it.
-        if (appWidgetId == null) store.detachFromTemplate(placedWidgets())
-        write()
-        WidgetRefresh.request(this)
+    private fun placedWidget(appWidgetId: Int): PlacedWidget {
+        val cells = WidgetConfig.cellsWide(
+            widgetWidthDp = AppWidgetManager.getInstance(this).getAppWidgetOptions(appWidgetId)
+                .getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH),
+            screenWidthDp = resources.configuration.smallestScreenWidthDp,
+        )
+        return PlacedWidget(
+            appWidgetId = appWidgetId,
+            actions = WidgetConfig.availableOnly(store.actions(appWidgetId)) {
+                it.isAvailable(this)
+            }.take(cells),
+            opacityPercent = store.opacityPercent(appWidgetId),
+            cells = cells,
+        )
     }
 
-    private fun resolveWidget() {
-        val placed = placedWidgets().toList()
-        appWidgetId = widgetToConfigure(requestedWidget(), placed)
-        hasSeveralWidgets = placed.size > 1
+    private fun pick(appWidgetId: Int?) {
+        picked = appWidgetId
+        resolveTarget()
+    }
+
+    private fun resolveTarget() {
+        target = configTarget(chosen = requestedWidget() ?: picked, placed = placedWidgets())
     }
 
     /** The widget whose settings entry opened this screen; null from the launcher icon. */
@@ -138,8 +199,8 @@ class ConfigActivity : ComponentActivity() {
         ?.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
         ?.takeIf { it != AppWidgetManager.INVALID_APPWIDGET_ID }
 
-    private fun placedWidgets(): IntArray =
-        AppWidgetManager.getInstance(this).getAppWidgetIds(widgetProvider())
+    private fun placedWidgets(): List<Int> =
+        AppWidgetManager.getInstance(this).getAppWidgetIds(widgetProvider()).toList()
 
     private fun widgetProvider() = ComponentName(this, GSearchWidgetProvider::class.java)
 
@@ -162,6 +223,10 @@ class ConfigActivity : ComponentActivity() {
             null,
             null,
         )
+    }
+
+    private companion object {
+        const val KEY_PICKED = "picked_widget"
     }
 }
 

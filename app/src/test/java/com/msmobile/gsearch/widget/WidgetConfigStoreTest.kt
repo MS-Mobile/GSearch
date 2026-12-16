@@ -64,30 +64,6 @@ class WidgetConfigStoreTest {
         assertEquals(listOf(MIC, LENS), store.actions(SECOND))
     }
 
-    /** A widget nobody has configured reads the template, until the template is about to change. */
-    @Test
-    fun `a detached widget keeps its look when the template changes`() {
-        store.setArrangement(TEMPLATE, order = listOf(MIC, LENS), enabled = listOf(MIC))
-        store.setOpacityPercent(TEMPLATE, 35)
-
-        store.detachFromTemplate(intArrayOf(FIRST))
-        store.setArrangement(TEMPLATE, order = listOf(SEARCH), enabled = listOf(SEARCH))
-        store.setOpacityPercent(TEMPLATE, 100)
-
-        assertEquals(listOf(MIC), store.actions(FIRST))
-        assertEquals(listOf(MIC, LENS), store.displayOrder(FIRST).take(2))
-        assertEquals(35, store.opacityPercent(FIRST))
-    }
-
-    @Test
-    fun `detaching keeps what a widget already has of its own`() {
-        store.setOpacityPercent(FIRST, 20)
-
-        store.detachFromTemplate(intArrayOf(FIRST))
-
-        assertEquals(20, store.opacityPercent(FIRST))
-    }
-
     @Test
     fun `removing a widget erases everything saved for it and nothing else`() {
         store.setOpacityPercent(TEMPLATE, 80)

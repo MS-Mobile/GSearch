@@ -13,7 +13,6 @@
     <string name="widget_action_live_info">O Gemini só permite que outros apps abram o Live com a câmera ligada. Por isso, o GSearch o abre assim e o move para segundo plano assim que ele começa a ouvir, o que desliga a câmera e mantém o Live por voz funcionando.\n\nNa primeira vez, o Live fica aberto para você responder às perguntas do Gemini.\n\nSem acesso à câmera para o app Google, o Gemini pede esse acesso toda vez e o Live fica aberto; escolha Não, obrigado para continuar só com voz.</string>
 
     <string name="config_title">Barra de pesquisa</string>
-    <string name="config_new_widgets_hint">Estas configurações são para o próximo widget que você adicionar. Para alterar um que já está na tela inicial, toque nele, mantenha pressionado e abra as configurações dele.</string>
     <string name="config_buttons_heading">Botões</string>
     <string name="config_buttons_hint">Arraste a alça para reordenar. Tocar na própria barra sempre faz uma pesquisa.</string>
     <string name="config_reorder_description">Reordenar %1$s</string>
@@ -21,7 +20,13 @@
     <string name="config_info_dismiss">Entendi</string>
     <string name="config_opacity_heading">Opacidade: %1$d%%</string>
     <string name="config_add_to_home">Adicionar à tela inicial</string>
+    <string name="config_add_another">Adicionar outro widget</string>
+    <string name="config_add_another_short">Adicionar outro</string>
     <string name="config_done">Concluído</string>
+    <string name="config_picker_title">Seus widgets</string>
+    <string name="config_picker_hint">Toque no que você quer alterar.</string>
+    <string name="config_picker_widget">Widget %1$d</string>
+    <string name="config_back_description">Voltar para seus widgets</string>
     <string name="widget_action_unavailable">O app Google não consegue fazer isso agora</string>
 
 </resources>

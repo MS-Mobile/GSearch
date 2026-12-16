@@ -20,7 +20,8 @@ internal data class ConfigPreviewConfig(
     val opacityPercent: Int,
     val showAddToHomeScreen: Boolean = true,
     val infoOpenFor: WidgetAction? = null,
-    val showNewWidgetsHint: Boolean = false,
+    val showAddAnother: Boolean = false,
+    val widgetNumber: Int? = null,
 )
 
 /**
@@ -79,13 +80,21 @@ internal class ConfigPreviewConfigProvider : PreviewParameterProvider<ConfigPrev
             opacityPercent = WidgetConfig.DEFAULT_OPACITY_PERCENT,
             infoOpenFor = WidgetAction.GEMINI_LIVE,
         ),
-        // Opened from the launcher icon with several widgets placed: the hint that this edits
-        // the next one pushes everything below it down.
+        // Opened from the launcher icon with one widget placed: "add another" beside "done".
         ConfigPreviewConfig(
-            configName = "New Widgets",
+            configName = "Only Widget",
             actions = WidgetConfig.DEFAULT_ACTIONS,
             opacityPercent = WidgetConfig.DEFAULT_OPACITY_PERCENT,
-            showNewWidgetsHint = true,
+            showAddToHomeScreen = false,
+            showAddAnother = true,
+        ),
+        // Picked from the list of several: named, and with a way back to the list.
+        ConfigPreviewConfig(
+            configName = "Picked Widget",
+            actions = listOf(WidgetAction.GUIDED_VISION),
+            opacityPercent = WidgetConfig.DEFAULT_OPACITY_PERCENT,
+            showAddToHomeScreen = false,
+            widgetNumber = 2,
         ),
     )
 
