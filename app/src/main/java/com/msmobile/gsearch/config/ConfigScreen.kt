@@ -136,11 +136,6 @@ fun ConfigScreen(
             text = stringResource(R.string.config_buttons_heading),
             style = MaterialTheme.typography.titleMedium,
         )
-        Text(
-            text = stringResource(R.string.config_buttons_hint),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
 
         ActionList(
             order = edits.order,

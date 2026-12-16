@@ -14,7 +14,6 @@
 
     <string name="config_title">Barra de pesquisa</string>
     <string name="config_buttons_heading">Botões</string>
-    <string name="config_buttons_hint">Arraste a alça para reordenar. Tocar na própria barra sempre faz uma pesquisa.</string>
     <string name="config_reorder_description">Reordenar %1$s</string>
     <string name="config_info_description">Sobre %1$s</string>
     <string name="config_info_dismiss">Entendi</string>

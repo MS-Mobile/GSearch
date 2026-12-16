@@ -14,7 +14,6 @@
 
     <string name="config_title">Barra de búsqueda</string>
     <string name="config_buttons_heading">Botones</string>
-    <string name="config_buttons_hint">Arrastra el controlador para reordenar. Al tocar la barra, siempre se realiza una búsqueda.</string>
     <string name="config_reorder_description">Reordenar %1$s</string>
     <string name="config_info_description">Acerca de %1$s</string>
     <string name="config_info_dismiss">Entendido</string>
