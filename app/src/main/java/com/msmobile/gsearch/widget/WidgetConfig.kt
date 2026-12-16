@@ -63,6 +63,17 @@ object WidgetConfig {
         return (saved + enabled + WidgetAction.entries).distinct()
     }
 
+    /**
+     * What a widget starts with, for the rows in [shown] only: the settings list leaves out
+     * actions this device cannot perform, and going back to the defaults must not bring their
+     * rows in.
+     */
+    fun defaultLook(shown: List<WidgetAction>): WidgetLook = WidgetLook(
+        order = parseOrder(stored = null, enabled = DEFAULT_ACTIONS).filter { it in shown },
+        actions = DEFAULT_ACTIONS,
+        opacityPercent = DEFAULT_OPACITY_PERCENT,
+    )
+
     fun parseActions(stored: String?): List<WidgetAction> {
         if (stored == null) return DEFAULT_ACTIONS
         val parsed = stored.split(",")

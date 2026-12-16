@@ -43,6 +43,7 @@
     <string name="config_info_description">About %1$s</string>
     <string name="config_info_dismiss">Got it</string>
     <string name="config_opacity_heading">Opacity: %1$d%%</string>
+    <string name="config_revert_to_default">Revert to default</string>
     <string name="config_add_to_home">Add to home screen</string>
     <string name="config_add_another">Add another widget</string>
     <string name="config_add_another_short">Add another</string>

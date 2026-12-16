@@ -19,6 +19,7 @@
     <string name="config_info_description">Acerca de %1$s</string>
     <string name="config_info_dismiss">Entendido</string>
     <string name="config_opacity_heading">Opacidad: %1$d%%</string>
+    <string name="config_revert_to_default">Restablecer valores predeterminados</string>
     <string name="config_add_to_home">Agregar a la pantalla principal</string>
     <string name="config_add_another">Agregar otro widget</string>
     <string name="config_add_another_short">Agregar otro</string>

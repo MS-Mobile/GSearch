@@ -95,6 +95,7 @@ fun ConfigScreen(
         ConfigEdits(WidgetLook(initialOrder, initialActions, initialOpacity))
     }
     val look = edits.look
+    val defaultLook = WidgetConfig.defaultLook(shown = look.order)
 
     ButtonBarScreen(
         title = if (widgetNumber == null) {
@@ -160,6 +161,17 @@ fun ConfigScreen(
             onValueChange = { edits.opacity.value = it },
             modifier = Modifier.testTag("opacity_slider"),
         )
+
+        // Does not ask first: like any other edit, it can be undone by leaving the screen.
+        TextButton(
+            onClick = { edits.replaceWith(defaultLook) },
+            enabled = look != defaultLook,
+            modifier = Modifier
+                .align(Alignment.CenterHorizontally)
+                .testTag("revert_to_default"),
+        ) {
+            Text(stringResource(R.string.config_revert_to_default))
+        }
     }
 }
 
@@ -416,7 +428,8 @@ internal fun ConfigScreenPreview(
             // Derived rather than another field on the config: these renderings are about
             // the enabled actions, and the arrangement a device would have stored is the
             // one this produces from them anyway.
-            initialOrder = WidgetConfig.parseOrder(stored = null, enabled = config.actions),
+            initialOrder = WidgetConfig.parseOrder(stored = null, enabled = config.actions) -
+                config.unavailable,
             initialActions = config.actions,
             initialOpacity = config.opacityPercent,
             showAddToHomeScreen = config.showAddToHomeScreen,
