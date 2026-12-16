@@ -49,12 +49,19 @@ enum class WidgetAction(
     }
 
     /**
-     * Whether this device can perform the action at all. False hides it from both the
-     * settings list and the bar; the stored configuration still names it, so it returns
-     * by itself once the app it needs is installed or updated.
+     * Whether to offer the action: this device can perform it, and it is not being held
+     * back. False hides it from both the settings list and the bar without touching the
+     * stored configuration, so it returns by itself once this is true again — when the app
+     * it needs is installed or updated, say.
      */
     fun isAvailable(context: Context): Boolean = when (this) {
-        GUIDED_VISION, GEMINI_LIVE -> SearchIntents.hasGuidedVision(context)
+        GUIDED_VISION -> SearchIntents.hasGuidedVision(context)
+
+        // Temporary: opening Live with the camera on and then sending it to the background
+        // is not a good enough experience to offer. It needs the same shortcut as
+        // GUIDED_VISION, so to bring it back, move it to that branch.
+        GEMINI_LIVE -> false
+
         else -> true
     }
 }
