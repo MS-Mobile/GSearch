@@ -27,3 +27,12 @@ fun configTarget(chosen: Int?, placed: List<Int>): ConfigTarget = when {
     placed.size == 1 -> ConfigTarget.Widget(placed.single())
     else -> ConfigTarget.Choose(placed.sorted())
 }
+
+/**
+ * The widget that has appeared since the user asked to add another, or null while none has.
+ *
+ * @param before the widgets that were placed when they asked; empty for a first widget, which
+ *  needs no choosing because it is the only one.
+ */
+fun addedWidget(before: Set<Int>, placed: List<Int>): Int? =
+    if (before.isEmpty()) null else placed.filterNot { it in before }.maxOrNull()

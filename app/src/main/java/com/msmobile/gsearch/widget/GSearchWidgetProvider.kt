@@ -1,9 +1,12 @@
 package com.msmobile.gsearch.widget
 
+import android.appwidget.AppWidgetManager
 import android.content.Context
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.updateAll
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.flow.MutableSharedFlow
 
 /**
  * Home screen search bar.
@@ -18,10 +21,20 @@ class GSearchWidgetProvider : GlanceAppWidgetReceiver() {
 
     override val glanceAppWidget: GlanceAppWidget = GSearchGlanceWidget()
 
+    override fun onUpdate(
+        context: Context,
+        appWidgetManager: AppWidgetManager,
+        appWidgetIds: IntArray,
+    ) {
+        super.onUpdate(context, appWidgetManager, appWidgetIds)
+        placementChanges.tryEmit(Unit)
+    }
+
     /** Erases the configuration along with the widget, which nothing could reach any more. */
     override fun onDeleted(context: Context, appWidgetIds: IntArray) {
         super.onDeleted(context, appWidgetIds)
         WidgetConfigStore(context).delete(appWidgetIds)
+        placementChanges.tryEmit(Unit)
     }
 
     /**
@@ -36,6 +49,16 @@ class GSearchWidgetProvider : GlanceAppWidgetReceiver() {
     }
 
     companion object {
+
+        /**
+         * Emits when a widget may have been added or removed, for a settings screen that is open
+         * at the time. Some launchers place a widget only after the screen is back in front, so
+         * coming back to it is not enough of a signal.
+         */
+        val placementChanges = MutableSharedFlow<Unit>(
+            extraBufferCapacity = 1,
+            onBufferOverflow = BufferOverflow.DROP_OLDEST,
+        )
 
         /**
          * Call after changing configuration to re-render every instance.

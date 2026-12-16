@@ -1,6 +1,7 @@
 package com.msmobile.gsearch.config
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class ConfigTargetTest {
@@ -41,5 +42,21 @@ class ConfigTargetTest {
     fun `a chosen widget that has since been removed is not edited`() {
         assertEquals(ConfigTarget.NewWidget, configTarget(chosen = 8, placed = emptyList()))
         assertEquals(ConfigTarget.Widget(7), configTarget(chosen = 8, placed = listOf(7)))
+    }
+
+    @Test
+    fun `a widget added next to others is the one to edit`() {
+        assertEquals(9, addedWidget(before = setOf(7, 8), placed = listOf(9, 7, 8)))
+    }
+
+    @Test
+    fun `nothing is added until a new widget shows up`() {
+        assertNull(addedWidget(before = setOf(7, 8), placed = listOf(7, 8)))
+        assertNull(addedWidget(before = setOf(7, 8), placed = listOf(7)))
+    }
+
+    @Test
+    fun `the first widget is not picked, as there is no list to go back to`() {
+        assertNull(addedWidget(before = emptySet(), placed = listOf(7)))
     }
 }

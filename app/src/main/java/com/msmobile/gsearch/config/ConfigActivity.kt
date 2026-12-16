@@ -18,10 +18,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import com.msmobile.gsearch.widget.GSearchWidgetProvider
 import com.msmobile.gsearch.widget.WidgetConfig
 import com.msmobile.gsearch.widget.WidgetConfigStore
 import com.msmobile.gsearch.widget.WidgetRefresh
+import kotlinx.coroutines.launch
 
 /**
  * The app's only screen: which buttons the widget shows, in what order, and how
@@ -40,6 +44,9 @@ class ConfigActivity : ComponentActivity() {
 
     /** The widget tapped in the picker; null until one is, and again after going back. */
     private var picked by mutableStateOf<Int?>(null)
+
+    /** The widgets there were when the user asked to add another; null when they have not. */
+    private var placedBeforeAdding: Set<Int>? = null
 
     /**
      * Redraws the bar on every visit, not only on edits: an action's availability can change
@@ -78,6 +85,7 @@ class ConfigActivity : ComponentActivity() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         picked?.let { outState.putInt(KEY_PICKED, it) }
+        placedBeforeAdding?.let { outState.putIntArray(KEY_PLACED_BEFORE, it.toIntArray()) }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -102,6 +110,12 @@ class ConfigActivity : ComponentActivity() {
         }
 
         picked = savedInstanceState?.takeIf { KEY_PICKED in it.keySet() }?.getInt(KEY_PICKED)
+        placedBeforeAdding = savedInstanceState?.getIntArray(KEY_PLACED_BEFORE)?.toSet()
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                GSearchWidgetProvider.placementChanges.collect { resolveTarget() }
+            }
+        }
         resolveTarget()
         setContent {
             GSearchTheme {
@@ -191,7 +205,15 @@ class ConfigActivity : ComponentActivity() {
     }
 
     private fun resolveTarget() {
-        target = configTarget(chosen = requestedWidget() ?: picked, placed = placedWidgets())
+        val placed = placedWidgets()
+        // A widget just added from here is the one to set up next, so go straight to it.
+        placedBeforeAdding?.let { before ->
+            addedWidget(before, placed)?.let {
+                picked = it
+                placedBeforeAdding = null
+            }
+        }
+        target = configTarget(chosen = requestedWidget() ?: picked, placed = placed)
     }
 
     /** The widget whose settings entry opened this screen; null from the launcher icon. */
@@ -218,6 +240,7 @@ class ConfigActivity : ComponentActivity() {
 
     private fun requestPinWidget() {
         if (!canPinWidget()) return
+        placedBeforeAdding = placedWidgets().toSet()
         AppWidgetManager.getInstance(this).requestPinAppWidget(
             widgetProvider(),
             null,
@@ -227,6 +250,7 @@ class ConfigActivity : ComponentActivity() {
 
     private companion object {
         const val KEY_PICKED = "picked_widget"
+        const val KEY_PLACED_BEFORE = "placed_before_adding"
     }
 }
 
