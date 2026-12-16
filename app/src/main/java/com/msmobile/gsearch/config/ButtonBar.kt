@@ -1,5 +1,6 @@
 package com.msmobile.gsearch.config
 
+import androidx.annotation.VisibleForTesting
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,6 +23,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonGroup
@@ -39,8 +41,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.msmobile.gsearch.R
 
 private val BAR_CORNER = 28.dp
@@ -177,14 +181,14 @@ internal fun AddAnotherOrDoneButtons(
                         topEnd = INNER_CORNER,
                         bottomEnd = INNER_CORNER,
                     ),
-                    contentPadding = PaddingValues(horizontal = 16.dp),
+                    contentPadding = PaddingValues(horizontal = 12.dp),
                     interactionSource = addInteractions,
                     modifier = Modifier
                         .weight(ADD_WEIGHT)
                         .animateWidth(addInteractions)
                         .heightIn(min = BUTTON_HEIGHT),
                 ) {
-                    BarButtonLabel(addText, showAddIcon = true)
+                    BarButtonLabel(addText, showAddIcon = true, singleLine = true)
                 }
             },
             menuContent = { menu ->
@@ -207,14 +211,14 @@ internal fun AddAnotherOrDoneButtons(
                         topEnd = OUTER_CORNER,
                         bottomEnd = OUTER_CORNER,
                     ),
-                    contentPadding = PaddingValues(horizontal = 16.dp),
+                    contentPadding = PaddingValues(horizontal = 12.dp),
                     interactionSource = doneInteractions,
                     modifier = Modifier
                         .weight(1f)
                         .animateWidth(doneInteractions)
                         .heightIn(min = BUTTON_HEIGHT),
                 ) {
-                    BarButtonLabel(doneText, showAddIcon = false)
+                    BarButtonLabel(doneText, showAddIcon = false, singleLine = true)
                 }
             },
             menuContent = { menu ->
@@ -230,11 +234,19 @@ internal fun AddAnotherOrDoneButtons(
     }
 }
 
-/** Its label is longer and has an icon, so equal halves would look lopsided. */
-private const val ADD_WEIGHT = 1.3f
+/**
+ * Its label is longer and has an icon. This is about the ratio the two need in Portuguese, the
+ * tightest of the translations.
+ */
+private const val ADD_WEIGHT = 1.65f
 
+/** @param singleLine shrinks text that does not fit, rather than letting it wrap. */
 @Composable
-private fun RowScope.BarButtonLabel(text: String, showAddIcon: Boolean) {
+private fun RowScope.BarButtonLabel(
+    text: String,
+    showAddIcon: Boolean,
+    singleLine: Boolean = false,
+) {
     if (showAddIcon) {
         Icon(
             painter = painterResource(R.drawable.ic_add),
@@ -243,9 +255,29 @@ private fun RowScope.BarButtonLabel(text: String, showAddIcon: Boolean) {
         )
         Spacer(Modifier.width(8.dp))
     }
+    val style = MaterialTheme.typography.titleMedium
     Text(
         text = text,
-        style = MaterialTheme.typography.titleMedium,
+        style = style,
+        maxLines = if (singleLine) 1 else Int.MAX_VALUE,
+        autoSize = if (singleLine) {
+            TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = style.fontSize)
+        } else {
+            null
+        },
         modifier = Modifier.weight(1f, fill = false),
     )
+}
+
+/**
+ * The tightest case for the pair: the longest labels, larger text and a narrow phone, taken
+ * from a device where "Adicionar outro" used to wrap.
+ */
+@VisibleForTesting
+@Preview(name = "Portuguese", locale = "pt-rBR", widthDp = 375, fontScale = 1.25f)
+@Composable
+internal fun AddAnotherOrDoneButtonsPreview() {
+    GSearchTheme {
+        ButtonBar { AddAnotherOrDoneButtons(onAddAnother = {}, onDone = {}) }
+    }
 }
