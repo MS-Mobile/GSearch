@@ -31,5 +31,13 @@
     <style name="Theme.GSearch.Config" parent="Theme.MaterialComponents.DayNight.NoActionBar">
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
+        <!--
+          With the bars transparent their icons sit on the screen's own background, and the
+          platform draws them white unless told that background is light. Tied to the DayNight
+          parent's own flag rather than a values-night copy, so the two cannot drift apart.
+        -->
+        <item name="android:windowLightStatusBar">?attr/isLightTheme</item>
+        <!-- Android 8.0 has no such theme attribute and keeps its white navigation icons. -->
+        <item name="android:windowLightNavigationBar" tools:targetApi="27">?attr/isLightTheme</item>
     </style>
 </resources>
