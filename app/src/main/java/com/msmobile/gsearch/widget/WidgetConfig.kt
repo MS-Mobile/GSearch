@@ -19,6 +19,22 @@ object WidgetConfig {
     /** Slot positions the layout provides. More actions than this cannot be shown. */
     const val MAX_ACTIONS = 4
 
+    /**
+     * How much of the screen's width a widget has to cover to be two, three and four cells
+     * wide — see [cellsWide].
+     *
+     * Launchers report a size in dp, never in cells, and a cell is anywhere from 60dp to
+     * 100dp, so no fixed dp width works. Phones do share having four or five columns, and
+     * these fall between the two: two cells of four cover less than three of five do.
+     */
+    private val CELL_BREAKPOINTS = listOf(0.29f, 0.505f, 0.70f)
+
+    /**
+     * No phone's cell is wider than this, so a widget holds at least one icon per this much.
+     * Only matters on tablets, whose extra columns make [CELL_BREAKPOINTS] count low.
+     */
+    private const val WIDEST_PHONE_CELL_DP = 100
+
     /** Matches the stock Google bar. Gemini is available but off until asked for. */
     val DEFAULT_ACTIONS = listOf(WidgetAction.SEARCH, WidgetAction.MIC, WidgetAction.LENS)
 
@@ -122,6 +138,22 @@ object WidgetConfig {
         isAvailable: (WidgetAction) -> Boolean,
     ): List<WidgetAction> =
         actions.filter(isAvailable).ifEmpty { DEFAULT_ACTIONS.filter(isAvailable) }
+
+    /**
+     * How many launcher cells a widget [widgetWidthDp] wide spans, which is how many icons
+     * it shows. Never below one, because [backgroundActionIn] calls `first()` on them.
+     *
+     * A launcher that reports no width gets [MAX_ACTIONS]: crowded icons are better than
+     * missing ones.
+     *
+     * @param screenWidthDp the screen's width in the orientation [widgetWidthDp] is for.
+     */
+    fun cellsWide(widgetWidthDp: Int, screenWidthDp: Int): Int {
+        if (widgetWidthDp <= 0 || screenWidthDp <= 0) return MAX_ACTIONS
+        val covered = widgetWidthDp.toFloat() / screenWidthDp
+        val cells = 1 + CELL_BREAKPOINTS.count { covered >= it }
+        return maxOf(cells, widgetWidthDp / WIDEST_PHONE_CELL_DP)
+    }
 
     /** 100 means as designed — the pill drawable is opaque and alpha comes only from here. */
     fun opacityPercent(context: Context): Int =

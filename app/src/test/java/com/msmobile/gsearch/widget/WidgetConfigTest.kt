@@ -118,6 +118,33 @@ class WidgetConfigTest {
     }
 
     @Test
+    fun `cellsWide counts cells on a four-column launcher`() {
+        // Measured on the Pixel Launcher: 411dp screen, 82dp cells with 15dp between them.
+        assertEquals(listOf(1, 2, 3, 4), listOf(82, 179, 276, 373).map { cellsWide(it, 411) })
+        // The same grid with no gaps between the cells.
+        assertEquals(listOf(1, 2, 3, 4), listOf(86, 172, 258, 344).map { cellsWide(it, 375) })
+    }
+
+    @Test
+    fun `cellsWide counts cells on a five-column launcher`() {
+        assertEquals(listOf(1, 2, 3, 4), listOf(63, 141, 218, 296).map { cellsWide(it, 411) })
+        assertEquals(listOf(1, 2, 3, 4), listOf(66, 132, 198, 264).map { cellsWide(it, 360) })
+    }
+
+    @Test
+    fun `cellsWide does not count low on a six-column tablet`() {
+        assertEquals(listOf(1, 2, 3, 4), listOf(122, 244, 366, 488).map { cellsWide(it, 800) })
+    }
+
+    @Test
+    fun `cellsWide leaves room for every action when the launcher reports no width`() {
+        assertEquals(WidgetConfig.MAX_ACTIONS, cellsWide(widgetWidthDp = 0, screenWidthDp = 411))
+    }
+
+    private fun cellsWide(widgetWidthDp: Int, screenWidthDp: Int): Int =
+        WidgetConfig.cellsWide(widgetWidthDp, screenWidthDp)
+
+    @Test
     fun `backgroundActionIn prefers SEARCH wherever it sits in the order`() {
         assertEquals(SEARCH, WidgetConfig.backgroundActionIn(listOf(LENS, MIC, SEARCH)))
     }

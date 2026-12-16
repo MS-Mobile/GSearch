@@ -7,6 +7,7 @@ package com.msmobile.gsearch.widget
 //  - ColorProvider is taken from androidx.glance.color, not androidx.glance.unit. Only the
 //    day/night pair can carry a runtime alpha and a night variant; the unit one takes a
 //    single colour or a resource id and can do neither.
+import android.appwidget.AppWidgetManager
 import android.content.Context
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
@@ -14,13 +15,19 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.glance.GlanceId
+import androidx.glance.GlanceModifier
+import androidx.glance.LocalSize
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetManager
+import androidx.glance.appwidget.LocalAppWidgetOptions
 import androidx.glance.appwidget.SizeMode
 
 import androidx.glance.appwidget.provideContent
 import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.glance.currentState
+import androidx.glance.layout.Alignment
+import androidx.glance.layout.Box
+import androidx.glance.layout.fillMaxSize
 
 
 /**
@@ -59,19 +66,33 @@ class GSearchGlanceWidget(
             val state = currentState<Preferences>()
             val stored = state[KEY_ACTIONS]?.let(WidgetConfig::parseActions)
                 ?: WidgetConfig.actions(context)
+            // The minimum width is the portrait one, and is used for both orientations
+            // because the widget spans the same cells in each.
+            val cells = WidgetConfig.cellsWide(
+                widgetWidthDp = LocalAppWidgetOptions.current
+                    .getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH),
+                screenWidthDp = context.resources.configuration.smallestScreenWidthDp,
+            )
+            // Trimmed here and not in what is stored, so widening the widget brings the
+            // hidden icons back.
             val actions = WidgetConfig.availableOnly(stored) { it.isAvailable(context) }
+                .take(cells)
             val opacityPercent = state[KEY_OPACITY] ?: WidgetConfig.opacityPercent(context)
             // Mirrored like the rest, for the same reason: a direct read is not observable,
             // so a session already open would keep judging against the old wallpaper.
             val wallpaperColor = state[KEY_WALLPAPER_COLOR]?.let { Color(it) }
                 ?: wallpaper.primaryColor()
 
-            GSearchBar(
-                actions = actions,
-                opacity = opacityPercent / 100f,
-                barAction = WidgetConfig.backgroundActionIn(actions),
-                wallpaperColor = wallpaperColor,
-            )
+            // Centres the circle a single cell gets, which is narrower than the cell.
+            Box(modifier = GlanceModifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                GSearchBar(
+                    actions = actions,
+                    opacity = opacityPercent / 100f,
+                    barAction = WidgetConfig.backgroundActionIn(actions),
+                    wallpaperColor = wallpaperColor,
+                    circleSize = if (cells == 1) circleSizeIn(LocalSize.current) else null,
+                )
+            }
         }
     }
 
