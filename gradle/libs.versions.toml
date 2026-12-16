@@ -18,6 +18,9 @@ appcompat = "1.8.0"
 material = "1.14.0"
 # Compose comes in for the config screen and is also what Glance is built on.
 composeBom = "2026.09.00"
+# Ahead of the BOM, for ButtonGroup. The first BOM with 1.5 also moves Compose UI to 1.13, which
+# needs compileSdk 37.1; drop this override once the BOM is raised past 2026.09.
+composeMaterial3 = "1.5.0"
 activityCompose = "1.13.0"
 # 1.1.1 is the newest stable; 1.2.0 has only reached rc01.
 glance = "1.2.0"
@@ -54,9 +57,10 @@ androidx-espresso-core = { group = "androidx.test.espresso", name = "espresso-co
 androidx-appcompat = { group = "androidx.appcompat", name = "appcompat", version.ref = "appcompat" }
 material = { group = "com.google.android.material", name = "material", version.ref = "material" }
 androidx-activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "activityCompose" }
-# Versions for every compose-* artifact below come from the BOM, so they are omitted here.
+# Versions for every compose-* artifact below but material3 come from the BOM, so they are omitted
+# here; see composeMaterial3 above.
 androidx-compose-bom = { group = "androidx.compose", name = "compose-bom", version.ref = "composeBom" }
-androidx-compose-material3 = { group = "androidx.compose.material3", name = "material3" }
+androidx-compose-material3 = { group = "androidx.compose.material3", name = "material3", version.ref = "composeMaterial3" }
 androidx-compose-ui = { group = "androidx.compose.ui", name = "ui" }
 androidx-compose-ui-tooling = { group = "androidx.compose.ui", name = "ui-tooling" }
 androidx-compose-ui-tooling-preview = { group = "androidx.compose.ui", name = "ui-tooling-preview" }

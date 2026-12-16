@@ -14,6 +14,8 @@ those preferences.
 
 The settings screen doubles as the app: it opens from the launcher icon and from the
 widget's own long-press menu, and every edit saves and re-renders the widget immediately.
+Each widget keeps its own settings. The long-press menu edits that widget; the launcher icon edits
+the only widget there is, or shows them all to pick from when there are several.
 
 ## Screenshots
 
@@ -58,7 +60,7 @@ Each intent was verified by real launch on a device. What was tried and what fai
 - **Widget:** Jetpack Glance (`GlanceAppWidget`), state in Glance's own DataStore
 - **Settings UI:** Jetpack Compose with Material 3, single Activity, no view model — the
   screen holds its own state
-- **Storage:** SharedPreferences. One global configuration, not one per widget id
+- **Storage:** SharedPreferences, one configuration per widget id, erased when the widget is removed
 - **Tests:** JUnit unit tests plus Compose screenshot tests (`validateDebugScreenshotTest`)
 - **Static analysis:** Spotless/ktlint (with compose-rules), detekt, Android lint with
   `warningsAsErrors`
@@ -89,6 +91,9 @@ com.msmobile.gsearch/
 ├── config/             # Settings screen (Compose, Material 3)
 │   ├── ConfigActivity.kt          # Launcher entry + the widget's `android:configure` target
 │   ├── ConfigScreen.kt            # Switches, drag-to-reorder, opacity slider, pin-to-home
+│   ├── ConfigTarget.kt            # Which widget the screen edits
+│   ├── WidgetPickerScreen.kt      # Asks which, when several are placed
+│   ├── ButtonBar.kt               # The buttons fixed to the bottom of both
 │   └── *PreviewConfigProvider.kt  # The states pinned to screenshot references
 ├── intents/
 │   └── SearchIntents.kt           # The verified intents, including what does not work
@@ -101,7 +106,8 @@ com.msmobile.gsearch/
     ├── PreviewCompat*.kt          # Glance stand-ins so previews can render the same tree
     ├── WidgetAction.kt            # One enum entry per thing the widget can do
     ├── WidgetActionActivity.kt    # Invisible hop between a button and the app it opens
-    ├── WidgetConfig.kt            # Enabled actions, their order, opacity
+    ├── WidgetConfig.kt            # The rules: which actions, their order, opacity
+    ├── WidgetConfigStore.kt       # Saves them per widget id
     └── WidgetRefresh.kt           # Process-lifetime scope that pushes edits to placed widgets
 ```
 

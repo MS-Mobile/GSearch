@@ -18,8 +18,10 @@ internal data class ConfigPreviewConfig(
     val configName: String,
     val actions: List<WidgetAction>,
     val opacityPercent: Int,
-    val canPinWidget: Boolean = true,
+    val showAddToHomeScreen: Boolean = true,
     val infoOpenFor: WidgetAction? = null,
+    val showAddAnother: Boolean = false,
+    val widgetNumber: Int? = null,
 )
 
 /**
@@ -27,7 +29,7 @@ internal data class ConfigPreviewConfig(
  *
  * Chosen for the states that are reachable but awkward to get to by hand, and where the
  * rendering is the thing that could regress: the two ends of the opacity slider, the
- * boundary cases of the action switches, and the launcher that cannot pin a widget. States
+ * boundary cases of the action switches, and which button closes the screen. States
  * that differ only in which action sits in which row are deliberately not enumerated —
  * reordering is exercised by the drag tests, and each extra entry here is two more images
  * to regenerate on any UI change.
@@ -63,13 +65,13 @@ internal class ConfigPreviewConfigProvider : PreviewParameterProvider<ConfigPrev
             actions = WidgetConfig.DEFAULT_ACTIONS,
             opacityPercent = 0,
         ),
-        // Launchers that cannot pin a widget lose the "add to home screen" button, which
-        // moves everything below it.
+        // Editing a widget already placed, or a launcher that cannot pin one: the button is
+        // "done" rather than "add to home screen".
         ConfigPreviewConfig(
-            configName = "Cannot Pin Widget",
+            configName = "Editing A Widget",
             actions = WidgetConfig.DEFAULT_ACTIONS,
             opacityPercent = WidgetConfig.DEFAULT_OPACITY_PERCENT,
-            canPinWidget = false,
+            showAddToHomeScreen = false,
         ),
         // The info dialog behind Live's ⓘ, open — the only place its text is rendered.
         ConfigPreviewConfig(
@@ -77,6 +79,22 @@ internal class ConfigPreviewConfigProvider : PreviewParameterProvider<ConfigPrev
             actions = WidgetConfig.DEFAULT_ACTIONS,
             opacityPercent = WidgetConfig.DEFAULT_OPACITY_PERCENT,
             infoOpenFor = WidgetAction.GEMINI_LIVE,
+        ),
+        // Opened from the launcher icon with one widget placed: "add another" beside "done".
+        ConfigPreviewConfig(
+            configName = "Only Widget",
+            actions = WidgetConfig.DEFAULT_ACTIONS,
+            opacityPercent = WidgetConfig.DEFAULT_OPACITY_PERCENT,
+            showAddToHomeScreen = false,
+            showAddAnother = true,
+        ),
+        // Picked from the list of several: named, and with a way back to the list.
+        ConfigPreviewConfig(
+            configName = "Picked Widget",
+            actions = listOf(WidgetAction.GUIDED_VISION),
+            opacityPercent = WidgetConfig.DEFAULT_OPACITY_PERCENT,
+            showAddToHomeScreen = false,
+            widgetNumber = 2,
         ),
     )
 

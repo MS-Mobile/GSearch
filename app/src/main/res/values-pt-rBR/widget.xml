@@ -20,7 +20,13 @@
     <string name="config_info_dismiss">Entendi</string>
     <string name="config_opacity_heading">Opacidade: %1$d%%</string>
     <string name="config_add_to_home">Adicionar à tela inicial</string>
+    <string name="config_add_another">Adicionar outro widget</string>
+    <string name="config_add_another_short">Adicionar outro</string>
     <string name="config_done">Concluído</string>
+    <string name="config_picker_title">Seus widgets</string>
+    <string name="config_picker_hint">Toque no que você quer alterar.</string>
+    <string name="config_picker_widget">Widget %1$d</string>
+    <string name="config_back_description">Voltar para seus widgets</string>
     <string name="widget_action_unavailable">O app Google não consegue fazer isso agora</string>
 
 </resources>

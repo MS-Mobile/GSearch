@@ -12,21 +12,16 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
-import androidx.compose.material3.Surface
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -54,6 +49,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.msmobile.gsearch.R
@@ -76,12 +72,18 @@ fun ConfigScreen(
     initialOrder: List<WidgetAction>,
     initialActions: List<WidgetAction>,
     initialOpacity: Int,
-    canPinWidget: Boolean,
+    showAddToHomeScreen: Boolean,
     onArrangementChange: (order: List<WidgetAction>, enabled: List<WidgetAction>) -> Unit,
     onOpacityChange: (Int) -> Unit,
     onAddToHomeScreen: () -> Unit,
     onDone: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Offers a further widget alongside Done; ignored with [showAddToHomeScreen]. */
+    showAddAnother: Boolean = false,
+    /** Names the widget being edited, when there are several to tell apart. */
+    widgetNumber: Int? = null,
+    /** Returns to the list of widgets; null when the screen was not opened from it. */
+    onBack: (() -> Unit)? = null,
     /** The action whose info dialog starts open; only previews set it. */
     initialInfo: WidgetAction? = null,
 ) {
@@ -96,7 +98,7 @@ fun ConfigScreen(
             WidgetAction.entries.forEach { put(it, it in initialActions) }
         }
     }
-    var opacity by remember { mutableFloatStateOf(initialOpacity.toFloat()) }
+    val opacity = remember { SliderState(initialOpacity.toFloat(), trackRange = 0f..100f) }
 
     fun enabledInOrder() = order.filter { enabled[it] == true }
 
@@ -104,76 +106,79 @@ fun ConfigScreen(
     // drag of a switched-off row — which leaves the enabled list untouched — still sticks.
     fun saveArrangement() = onArrangementChange(order.toList(), enabledInOrder())
 
-    Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        Column(
-            modifier = Modifier
-                // Activities are edge-to-edge from API 35 on, so without this the heading
-                // sits underneath the status bar clock.
-                .safeDrawingPadding()
-                .verticalScroll(rememberScrollState())
-                .padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp),
-        ) {
-            Text(
-                text = stringResource(R.string.config_title),
-                style = MaterialTheme.typography.headlineSmall,
-            )
+    ButtonBarScreen(
+        title = if (widgetNumber == null) {
+            stringResource(R.string.config_title)
+        } else {
+            stringResource(R.string.config_picker_widget, widgetNumber)
+        },
+        onBack = onBack,
+        modifier = modifier,
+        spacing = 20.dp,
+        buttonBar = {
+            ButtonBar {
+                // Which buttons these are tells the user whether they are setting up a new
+                // widget or changing one they already have.
+                when {
+                    showAddToHomeScreen -> BarButton(
+                        text = stringResource(R.string.config_add_to_home),
+                        onClick = onAddToHomeScreen,
+                        showAddIcon = true,
+                    )
 
-            WidgetPreview(actions = enabledInOrder(), opacityPercent = opacity.roundToInt())
+                    showAddAnother -> AddAnotherOrDoneButtons(
+                        onAddAnother = onAddToHomeScreen,
+                        onDone = onDone,
+                    )
 
-            Text(
-                text = stringResource(R.string.config_buttons_heading),
-                style = MaterialTheme.typography.titleMedium,
-            )
-            Text(
-                text = stringResource(R.string.config_buttons_hint),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-
-            ActionList(
-                order = order,
-                isEnabled = { enabled[it] == true },
-                onToggle = { action, on ->
-                    enabled[action] = on
-                    saveArrangement()
-                },
-                canDisable = { enabledInOrder().size > 1 },
-                canEnable = { enabledInOrder().size < WidgetConfig.MAX_ACTIONS },
-                onMove = { from, to ->
-                    order.add(to, order.removeAt(from))
-                    saveArrangement()
-                },
-                initialInfo = initialInfo,
-            )
-
-            Text(
-                text = stringResource(R.string.config_opacity_heading, opacity.roundToInt()),
-                style = MaterialTheme.typography.titleMedium,
-            )
-            Slider(
-                value = opacity,
-                onValueChange = { opacity = it },
-                // Persisting only when the drag ends keeps this from broadcasting a widget
-                // update for every pixel of slider travel.
-                onValueChangeFinished = { onOpacityChange(opacity.roundToInt()) },
-                valueRange = 0f..100f,
-                modifier = Modifier.testTag("opacity_slider"),
-            )
-
-            if (canPinWidget) {
-                OutlinedButton(
-                    onClick = onAddToHomeScreen,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(stringResource(R.string.config_add_to_home))
+                    else -> BarButton(
+                        text = stringResource(R.string.config_done),
+                        onClick = onDone,
+                    )
                 }
             }
+        },
+    ) {
+        WidgetPreview(actions = enabledInOrder(), opacityPercent = opacity.value.roundToInt())
 
-            Button(onClick = onDone, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.config_done))
-            }
-        }
+        Text(
+            text = stringResource(R.string.config_buttons_heading),
+            style = MaterialTheme.typography.titleMedium,
+        )
+        Text(
+            text = stringResource(R.string.config_buttons_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+
+        ActionList(
+            order = order,
+            isEnabled = { enabled[it] == true },
+            onToggle = { action, on ->
+                enabled[action] = on
+                saveArrangement()
+            },
+            canDisable = { enabledInOrder().size > 1 },
+            canEnable = { enabledInOrder().size < WidgetConfig.MAX_ACTIONS },
+            onMove = { from, to ->
+                order.add(to, order.removeAt(from))
+                saveArrangement()
+            },
+            initialInfo = initialInfo,
+        )
+
+        Text(
+            text = stringResource(R.string.config_opacity_heading, opacity.value.roundToInt()),
+            style = MaterialTheme.typography.titleMedium,
+        )
+        Slider(
+            state = opacity,
+            onValueChange = { opacity.value = it },
+            // Persisting only when the drag ends keeps this from broadcasting a widget
+            // update for every pixel of slider travel.
+            onValueChangeFinished = { onOpacityChange(opacity.value.roundToInt()) },
+            modifier = Modifier.testTag("opacity_slider"),
+        )
     }
 }
 
@@ -182,25 +187,43 @@ fun ConfigScreen(
  *
  * Drawn over a colour wash rather than a flat surface so the opacity setting is actually
  * visible — against a plain background a translucent pill looks identical to an opaque one.
+ *
+ * @param cells how many launcher cells wide to draw it; the settings screen always uses the
+ *  full width, so that there is room for every button being arranged.
  */
 @Composable
-private fun WidgetPreview(actions: List<WidgetAction>, opacityPercent: Int) {
+internal fun WidgetPreview(
+    actions: List<WidgetAction>,
+    opacityPercent: Int,
+    modifier: Modifier = Modifier,
+    cells: Int = WidgetConfig.MAX_ACTIONS,
+    cornerRadius: Dp = 16.dp,
+) {
     Box(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .height(96.dp)
             .background(
                 brush = Brush.linearGradient(
                     listOf(Color(0xFF3B5BA9), Color(0xFF7E4B9A), Color(0xFFB5542F)),
                 ),
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(cornerRadius),
             )
             .padding(horizontal = 24.dp),
         contentAlignment = Alignment.Center,
     ) {
         Row(
             modifier = Modifier
-                .fillMaxWidth()
+                .then(
+                    // A single cell gets a circle, as on the home screen.
+                    if (cells == 1) {
+                        Modifier.width(PREVIEW_PILL_HEIGHT)
+                    } else {
+                        Modifier.fillMaxWidth(
+                            (cells.toFloat() / WidgetConfig.MAX_ACTIONS).coerceAtMost(1f),
+                        )
+                    },
+                )
                 .height(PREVIEW_PILL_HEIGHT)
                 .background(
                     color = colorResource(R.color.widget_pill_background)
@@ -415,11 +438,14 @@ internal fun ConfigScreenPreview(
             initialOrder = WidgetConfig.parseOrder(stored = null, enabled = config.actions),
             initialActions = config.actions,
             initialOpacity = config.opacityPercent,
-            canPinWidget = config.canPinWidget,
+            showAddToHomeScreen = config.showAddToHomeScreen,
             onArrangementChange = { _, _ -> },
             onOpacityChange = {},
             onAddToHomeScreen = {},
             onDone = {},
+            showAddAnother = config.showAddAnother,
+            widgetNumber = config.widgetNumber,
+            onBack = if (config.widgetNumber == null) null else ({}),
             initialInfo = config.infoOpenFor,
         )
     }
