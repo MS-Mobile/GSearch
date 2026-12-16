@@ -10,6 +10,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.glance.action.Action
@@ -28,7 +30,13 @@ private val BAR_HEIGHT = 67.dp
 private val GLYPH_SIZE = 30.dp
 private val BAR_PADDING = 10.dp
 
+/** The largest circle that fits [cell] without standing taller than the pill does. */
+internal fun circleSizeIn(cell: DpSize): Dp = minOf(cell.width, cell.height, BAR_HEIGHT)
+
 /**
+ * [circleSize] draws the bar as a circle that wide instead of a pill filling the width, for
+ * a widget one cell wide — see [circleSizeIn].
+ *
  * [wallpaperColor] is what the glyph colour is judged against once the pill is see-through —
  * see [WidgetIconTint]. Null means unknown, and leaves the glyphs as they read on the pill.
  */
@@ -38,11 +46,13 @@ fun GSearchBar(
     opacity: Float,
     barAction: WidgetAction,
     wallpaperColor: Color?,
+    circleSize: Dp? = null,
 ) {
     GSearchBarContent(
         actions = actions,
         opacity = opacity,
         wallpaperColor = wallpaperColor,
+        circleSize = circleSize,
         onBarClicked = { context ->
             actionStartActivity(WidgetActionActivity.intentFor(context, barAction))
         },
@@ -58,16 +68,15 @@ private fun GSearchBarContent(
     actions: List<WidgetAction>,
     opacity: Float,
     wallpaperColor: Color?,
+    circleSize: Dp?,
     onBarClicked: (Context) -> Action,
 ) {
     val context = PreviewCompatGlanceContext.current
     val iconTint = iconTint(context, opacity, wallpaperColor)
 
     PreviewCompatGlanceBox(
-        modifier = PreviewCompatGlanceModifier
-            .fillMaxWidth()
-            .height(BAR_HEIGHT)
-            .then(pillBackground(context, opacity))
+        modifier = barSize(circleSize)
+            .then(pillBackground(context, opacity, cornerRadius = (circleSize ?: BAR_HEIGHT) / 2))
             // Tapping the gap between icons searches, as on the stock bar.
             .clickable { onBarClicked(context) },
         contentAlignment = Alignment.Center,
@@ -75,7 +84,7 @@ private fun GSearchBarContent(
         PreviewCompatGlanceRow(
             modifier = PreviewCompatGlanceModifier
                 .fillMaxSize()
-                .padding(horizontal = BAR_PADDING),
+                .padding(horizontal = if (circleSize == null) BAR_PADDING else 0.dp),
             verticalAlignment = Alignment.Vertical.CenterVertically,
         ) {
             actions.forEach { action ->
@@ -102,6 +111,13 @@ private fun GSearchBarContent(
     }
 }
 
+private fun barSize(circleSize: Dp?): PreviewCompatGlanceModifier =
+    if (circleSize == null) {
+        PreviewCompatGlanceModifier.fillMaxWidth().height(BAR_HEIGHT)
+    } else {
+        PreviewCompatGlanceModifier.size(circleSize)
+    }
+
 /**
  * The pill itself: rounded ends, in the right colour, at the configured opacity.
  *
@@ -122,14 +138,18 @@ private fun GSearchBarContent(
  * Both colour variants are supplied rather than one resolved colour, because the widget is
  * drawn in the launcher's process and it is the launcher's dark-mode state that decides.
  */
-private fun pillBackground(context: Context, opacity: Float): PreviewCompatGlanceModifier =
+private fun pillBackground(
+    context: Context,
+    opacity: Float,
+    cornerRadius: Dp,
+): PreviewCompatGlanceModifier =
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         PreviewCompatGlanceModifier
             .background(
                 day = pillColor(context, R.color.widget_pill_day, opacity),
                 night = pillColor(context, R.color.widget_pill_night, opacity),
             )
-            .cornerRadius(BAR_HEIGHT / 2)
+            .cornerRadius(cornerRadius)
     } else {
         PreviewCompatGlanceModifier.background(R.drawable.widget_pill_background)
     }
@@ -187,6 +207,7 @@ internal fun GSearchBarPreview(
             opacity = config.opacity,
             barAction = WidgetConfig.backgroundActionIn(config.actions),
             wallpaperColor = config.wallpaperColor,
+            circleSize = config.circleSize,
         )
     }
 }

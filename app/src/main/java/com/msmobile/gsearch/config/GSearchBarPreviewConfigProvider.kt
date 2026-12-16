@@ -3,6 +3,8 @@ package com.msmobile.gsearch.config
 import androidx.annotation.VisibleForTesting
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import com.msmobile.gsearch.widget.WidgetAction
 import com.msmobile.gsearch.widget.WidgetConfig
 
@@ -21,6 +23,7 @@ internal data class GSearchBarPreviewConfig(
     val actions: List<WidgetAction>,
     val opacity: Float,
     val wallpaperColor: Color? = null,
+    val circleSize: Dp? = null,
 )
 
 /**
@@ -70,6 +73,13 @@ internal class GSearchBarPreviewConfigProvider :
             actions = WidgetConfig.DEFAULT_ACTIONS,
             opacity = 0.2f,
             wallpaperColor = DARK_WALLPAPER,
+        ),
+        // A widget one cell wide, which is a circle rather than a very short pill.
+        GSearchBarPreviewConfig(
+            configName = "Single Cell",
+            actions = listOf(WidgetAction.SEARCH),
+            opacity = WidgetConfig.MAX_OPACITY_PERCENT.asOpacity(),
+            circleSize = 67.dp,
         ),
     )
 

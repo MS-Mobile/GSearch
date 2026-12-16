@@ -21,7 +21,7 @@ object WidgetConfig {
 
     /**
      * How much of the screen's width a widget has to cover to be two, three and four cells
-     * wide — see [fitting].
+     * wide — see [cellsWide].
      *
      * Launchers report a size in dp, never in cells, and a cell is anywhere from 60dp to
      * 100dp, so no fixed dp width works. Phones do share having four or five columns, and
@@ -140,22 +140,19 @@ object WidgetConfig {
         actions.filter(isAvailable).ifEmpty { DEFAULT_ACTIONS.filter(isAvailable) }
 
     /**
-     * The leading [actions] that fit a bar [widgetWidthDp] wide at one launcher cell each.
+     * How many launcher cells a widget [widgetWidthDp] wide spans, which is how many icons
+     * it shows. Never below one, because [backgroundActionIn] calls `first()` on them.
      *
-     * Never empty, because [backgroundActionIn] calls `first()`. A launcher that reports no
-     * width gets every action: crowded icons are better than missing ones.
+     * A launcher that reports no width gets [MAX_ACTIONS]: crowded icons are better than
+     * missing ones.
      *
      * @param screenWidthDp the screen's width in the orientation [widgetWidthDp] is for.
      */
-    fun fitting(
-        actions: List<WidgetAction>,
-        widgetWidthDp: Int,
-        screenWidthDp: Int,
-    ): List<WidgetAction> {
-        if (widgetWidthDp <= 0 || screenWidthDp <= 0) return actions
+    fun cellsWide(widgetWidthDp: Int, screenWidthDp: Int): Int {
+        if (widgetWidthDp <= 0 || screenWidthDp <= 0) return MAX_ACTIONS
         val covered = widgetWidthDp.toFloat() / screenWidthDp
         val cells = 1 + CELL_BREAKPOINTS.count { covered >= it }
-        return actions.take(maxOf(cells, widgetWidthDp / WIDEST_PHONE_CELL_DP))
+        return maxOf(cells, widgetWidthDp / WIDEST_PHONE_CELL_DP)
     }
 
     /** 100 means as designed — the pill drawable is opaque and alpha comes only from here. */

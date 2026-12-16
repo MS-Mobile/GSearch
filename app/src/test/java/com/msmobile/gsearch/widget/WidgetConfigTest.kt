@@ -118,36 +118,31 @@ class WidgetConfigTest {
     }
 
     @Test
-    fun `fitting shows one action per cell on a four-column launcher`() {
+    fun `cellsWide counts cells on a four-column launcher`() {
         // Measured on the Pixel Launcher: 411dp screen, 82dp cells with 15dp between them.
-        assertEquals(listOf(1, 2, 3, 4), listOf(82, 179, 276, 373).map { fittingCount(it, 411) })
+        assertEquals(listOf(1, 2, 3, 4), listOf(82, 179, 276, 373).map { cellsWide(it, 411) })
         // The same grid with no gaps between the cells.
-        assertEquals(listOf(1, 2, 3, 4), listOf(86, 172, 258, 344).map { fittingCount(it, 375) })
+        assertEquals(listOf(1, 2, 3, 4), listOf(86, 172, 258, 344).map { cellsWide(it, 375) })
     }
 
     @Test
-    fun `fitting shows one action per cell on a five-column launcher`() {
-        assertEquals(listOf(1, 2, 3, 4), listOf(63, 141, 218, 296).map { fittingCount(it, 411) })
-        assertEquals(listOf(1, 2, 3, 4), listOf(66, 132, 198, 264).map { fittingCount(it, 360) })
+    fun `cellsWide counts cells on a five-column launcher`() {
+        assertEquals(listOf(1, 2, 3, 4), listOf(63, 141, 218, 296).map { cellsWide(it, 411) })
+        assertEquals(listOf(1, 2, 3, 4), listOf(66, 132, 198, 264).map { cellsWide(it, 360) })
     }
 
     @Test
-    fun `fitting does not hide actions on a six-column tablet`() {
-        assertEquals(listOf(1, 2, 3, 4), listOf(122, 244, 366, 488).map { fittingCount(it, 800) })
+    fun `cellsWide does not count low on a six-column tablet`() {
+        assertEquals(listOf(1, 2, 3, 4), listOf(122, 244, 366, 488).map { cellsWide(it, 800) })
     }
 
     @Test
-    fun `fitting keeps the leading actions`() {
-        assertEquals(listOf(LENS), WidgetConfig.fitting(listOf(LENS, SEARCH, MIC), 82, 411))
+    fun `cellsWide leaves room for every action when the launcher reports no width`() {
+        assertEquals(WidgetConfig.MAX_ACTIONS, cellsWide(widgetWidthDp = 0, screenWidthDp = 411))
     }
 
-    @Test
-    fun `fitting shows every action when the launcher reports no width`() {
-        assertEquals(4, fittingCount(widgetWidthDp = 0, screenWidthDp = 411))
-    }
-
-    private fun fittingCount(widgetWidthDp: Int, screenWidthDp: Int): Int =
-        WidgetConfig.fitting(listOf(SEARCH, MIC, LENS, GEMINI), widgetWidthDp, screenWidthDp).size
+    private fun cellsWide(widgetWidthDp: Int, screenWidthDp: Int): Int =
+        WidgetConfig.cellsWide(widgetWidthDp, screenWidthDp)
 
     @Test
     fun `backgroundActionIn prefers SEARCH wherever it sits in the order`() {
