@@ -13,7 +13,8 @@ declares no permissions at all, makes no network call of its own, and stores not
 those preferences.
 
 The settings screen doubles as the app: it opens from the launcher icon and from the
-widget's own long-press menu, and every edit saves and re-renders the widget immediately.
+widget's own long-press menu. A preview follows every edit, but the widget only changes once you
+tap **Done** or **Add to home screen**; leaving any other way discards the edits.
 Each widget keeps its own settings. The long-press menu edits that widget; the launcher icon edits
 the only widget there is, or shows them all to pick from when there are several.
 
@@ -91,6 +92,7 @@ com.msmobile.gsearch/
 ├── config/             # Settings screen (Compose, Material 3)
 │   ├── ConfigActivity.kt          # Launcher entry + the widget's `android:configure` target
 │   ├── ConfigScreen.kt            # Switches, drag-to-reorder, opacity slider, pin-to-home
+│   ├── ConfigEdits.kt             # What has been changed there and not confirmed yet
 │   ├── ConfigTarget.kt            # Which widget the screen edits
 │   ├── WidgetPickerScreen.kt      # Asks which, when several are placed
 │   ├── ButtonBar.kt               # The buttons fixed to the bottom of both

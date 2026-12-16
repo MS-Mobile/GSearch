@@ -21,7 +21,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -29,10 +28,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -56,6 +54,7 @@ import com.msmobile.gsearch.R
 import com.msmobile.gsearch.utils.PreviewPhone
 import com.msmobile.gsearch.widget.WidgetAction
 import com.msmobile.gsearch.widget.WidgetConfig
+import com.msmobile.gsearch.widget.WidgetLook
 import kotlin.math.roundToInt
 
 private val ROW_HEIGHT = 64.dp
@@ -63,9 +62,11 @@ private val PREVIEW_PILL_HEIGHT = 56.dp
 private val PREVIEW_GLYPH_SIZE = 25.dp
 
 /**
- * Everything is saved the moment it changes and the widget is refreshed with it, so there
- * is no save button and no way to leave the screen holding unsaved edits. That also makes
- * backing out of the launcher's configure flow safe.
+ * Nothing is saved until the button at the bottom is tapped: until then every change is held
+ * here, in [ConfigEdits], and shows only in the preview. Leaving any other way discards it.
+ *
+ * @param onAddToHomeScreen confirms the edits for a widget about to be added.
+ * @param onDone confirms the edits for the widget they were made to.
  */
 @Composable
 fun ConfigScreen(
@@ -73,10 +74,13 @@ fun ConfigScreen(
     initialActions: List<WidgetAction>,
     initialOpacity: Int,
     showAddToHomeScreen: Boolean,
-    onArrangementChange: (order: List<WidgetAction>, enabled: List<WidgetAction>) -> Unit,
-    onOpacityChange: (Int) -> Unit,
-    onAddToHomeScreen: () -> Unit,
-    onDone: () -> Unit,
+    onAddToHomeScreen: (WidgetLook) -> Unit,
+    onDone: (WidgetLook) -> Unit,
+    /**
+     * Asks for a further widget, which confirms nothing about this one. The edits are not
+     * passed on but stay on screen, where the user is left if they turn the launcher down.
+     */
+    onAddAnother: () -> Unit,
     modifier: Modifier = Modifier,
     /** Offers a further widget alongside Done; ignored with [showAddToHomeScreen]. */
     showAddAnother: Boolean = false,
@@ -87,24 +91,10 @@ fun ConfigScreen(
     /** The action whose info dialog starts open; only previews set it. */
     initialInfo: WidgetAction? = null,
 ) {
-    // All four actions in display order; whether each is on is tracked separately so a
-    // row keeps its place when switched off instead of jumping to the end of the list.
-    val order =
-        remember {
-            mutableStateListOf<WidgetAction>().apply { addAll(initialOrder) }
-        }
-    val enabled = remember {
-        mutableStateMapOf<WidgetAction, Boolean>().apply {
-            WidgetAction.entries.forEach { put(it, it in initialActions) }
-        }
+    val edits = rememberSaveable(saver = ConfigEdits.Saver) {
+        ConfigEdits(WidgetLook(initialOrder, initialActions, initialOpacity))
     }
-    val opacity = remember { SliderState(initialOpacity.toFloat(), trackRange = 0f..100f) }
-
-    fun enabledInOrder() = order.filter { enabled[it] == true }
-
-    // The whole arrangement is saved on every edit, not just the enabled half, so that a
-    // drag of a switched-off row — which leaves the enabled list untouched — still sticks.
-    fun saveArrangement() = onArrangementChange(order.toList(), enabledInOrder())
+    val look = edits.look
 
     ButtonBarScreen(
         title = if (widgetNumber == null) {
@@ -122,24 +112,24 @@ fun ConfigScreen(
                 when {
                     showAddToHomeScreen -> BarButton(
                         text = stringResource(R.string.config_add_to_home),
-                        onClick = onAddToHomeScreen,
+                        onClick = { onAddToHomeScreen(edits.look) },
                         showAddIcon = true,
                     )
 
                     showAddAnother -> AddAnotherOrDoneButtons(
-                        onAddAnother = onAddToHomeScreen,
-                        onDone = onDone,
+                        onAddAnother = onAddAnother,
+                        onDone = { onDone(edits.look) },
                     )
 
                     else -> BarButton(
                         text = stringResource(R.string.config_done),
-                        onClick = onDone,
+                        onClick = { onDone(edits.look) },
                     )
                 }
             }
         },
     ) {
-        WidgetPreview(actions = enabledInOrder(), opacityPercent = opacity.value.roundToInt())
+        WidgetPreview(actions = look.actions, opacityPercent = look.opacityPercent)
 
         Text(
             text = stringResource(R.string.config_buttons_heading),
@@ -152,38 +142,29 @@ fun ConfigScreen(
         )
 
         ActionList(
-            order = order,
-            isEnabled = { enabled[it] == true },
-            onToggle = { action, on ->
-                enabled[action] = on
-                saveArrangement()
-            },
-            canDisable = { enabledInOrder().size > 1 },
-            canEnable = { enabledInOrder().size < WidgetConfig.MAX_ACTIONS },
-            onMove = { from, to ->
-                order.add(to, order.removeAt(from))
-                saveArrangement()
-            },
+            order = edits.order,
+            isEnabled = edits::isEnabled,
+            onToggle = edits::setEnabled,
+            canDisable = { look.actions.size > 1 },
+            canEnable = { look.actions.size < WidgetConfig.MAX_ACTIONS },
+            onMove = edits::move,
             initialInfo = initialInfo,
         )
 
         Text(
-            text = stringResource(R.string.config_opacity_heading, opacity.value.roundToInt()),
+            text = stringResource(R.string.config_opacity_heading, look.opacityPercent),
             style = MaterialTheme.typography.titleMedium,
         )
         Slider(
-            state = opacity,
-            onValueChange = { opacity.value = it },
-            // Persisting only when the drag ends keeps this from broadcasting a widget
-            // update for every pixel of slider travel.
-            onValueChangeFinished = { onOpacityChange(opacity.value.roundToInt()) },
+            state = edits.opacity,
+            onValueChange = { edits.opacity.value = it },
             modifier = Modifier.testTag("opacity_slider"),
         )
     }
 }
 
 /**
- * A live rendering of the bar as configured.
+ * A rendering of the bar as it would look with these settings, whether or not they are saved.
  *
  * Drawn over a colour wash rather than a flat surface so the opacity setting is actually
  * visible — against a plain background a translucent pill looks identical to an opaque one.
@@ -439,10 +420,9 @@ internal fun ConfigScreenPreview(
             initialActions = config.actions,
             initialOpacity = config.opacityPercent,
             showAddToHomeScreen = config.showAddToHomeScreen,
-            onArrangementChange = { _, _ -> },
-            onOpacityChange = {},
             onAddToHomeScreen = {},
             onDone = {},
+            onAddAnother = {},
             showAddAnother = config.showAddAnother,
             widgetNumber = config.widgetNumber,
             onBack = if (config.widgetNumber == null) null else ({}),

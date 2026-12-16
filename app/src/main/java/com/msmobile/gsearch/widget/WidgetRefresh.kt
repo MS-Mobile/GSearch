@@ -17,11 +17,12 @@ import kotlinx.coroutines.launch
  * previous configuration: the preferences were written, but the push that would have
  * rendered them died with the scope. A process-lifetime scope is what rules that out.
  *
- * Requests are conflated and served one at a time. A drag emits a change per row it crosses,
- * and overlapping Glance updates were measured leaving the widget on a superseded
- * configuration. Dropping the intermediate requests costs nothing, because
- * [GSearchWidgetProvider.refreshAll] re-reads the preferences when it runs — so whichever
- * request is served last publishes the current state, not a stale snapshot of it.
+ * Requests are conflated and served one at a time. Opening the settings screen makes one and
+ * confirming an edit there makes another, possibly before the first is done, and overlapping
+ * Glance updates were measured leaving the widget on a superseded configuration. Dropping
+ * the intermediate requests costs nothing, because [GSearchWidgetProvider.refreshAll]
+ * re-reads the preferences when it runs — so whichever request is served last publishes the
+ * current state, not a stale snapshot of it.
  */
 object WidgetRefresh {
 
@@ -49,7 +50,7 @@ object WidgetRefresh {
         }
     }
 
-    /** Safe to call from any thread and as often as an edit gesture produces changes. */
+    /** Safe to call from any thread and however close together the calls come. */
     fun request(context: Context) {
         requests.trySend(context.applicationContext)
     }

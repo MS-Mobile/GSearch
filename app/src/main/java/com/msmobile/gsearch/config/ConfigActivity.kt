@@ -16,6 +16,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.Lifecycle
@@ -24,6 +25,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.msmobile.gsearch.widget.GSearchWidgetProvider
 import com.msmobile.gsearch.widget.WidgetConfig
 import com.msmobile.gsearch.widget.WidgetConfigStore
+import com.msmobile.gsearch.widget.WidgetLook
 import com.msmobile.gsearch.widget.WidgetRefresh
 import kotlinx.coroutines.launch
 
@@ -45,13 +47,17 @@ class ConfigActivity : ComponentActivity() {
     /** The widget tapped in the picker; null until one is, and again after going back. */
     private var picked by mutableStateOf<Int?>(null)
 
+    /** Counts the times the app has been left, so that each visit can start from what is saved. */
+    private var visit by mutableIntStateOf(0)
+
     /** The widgets there were when the user asked to add another; null when they have not. */
     private var placedBeforeAdding: Set<Int>? = null
 
     /**
-     * Redraws the bar on every visit, not only on edits: an action's availability can change
-     * behind our back (the Gemini app updated, disabled or removed), nothing else tells the
-     * widget, and opening the app is the natural thing to try when a button is missing.
+     * Redraws the bar on every visit, not only when edits are confirmed: an action's
+     * availability can change behind our back (the Gemini app updated, disabled or removed),
+     * nothing else tells the widget, and opening the app is the natural thing to try when a
+     * button is missing.
      *
      * onStart rather than onCreate, because reopening the app usually brings back the
      * existing instance without creating it again — measured: a refresh placed in onCreate
@@ -76,15 +82,23 @@ class ConfigActivity : ComponentActivity() {
     /**
      * Forgets the picked widget once the app is left, so that coming back asks again. Without
      * this the screen would open on whichever widget was edited last, with nothing to say so.
+     *
+     * Unconfirmed edits go the same way. Leaving does not do that by itself: since Android 12,
+     * Back only sends an app opened from its icon to the background, so the same instance, edits
+     * and all, is what comes back.
      */
     override fun onStop() {
         super.onStop()
-        if (!isChangingConfigurations) picked = null
+        if (!isChangingConfigurations) {
+            picked = null
+            visit++
+        }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         picked?.let { outState.putInt(KEY_PICKED, it) }
+        outState.putInt(KEY_VISIT, visit)
         placedBeforeAdding?.let { outState.putIntArray(KEY_PLACED_BEFORE, it.toIntArray()) }
     }
 
@@ -99,8 +113,8 @@ class ConfigActivity : ComponentActivity() {
         // When the launcher starts this to configure a widget it is waiting on a result,
         // and treats anything other than RESULT_OK as "the user backed out" — which for a
         // freshly dropped widget means silently deleting it. Settled up front rather than
-        // on the way out, because there is nothing here that can fail and every edit is
-        // saved as it is made, so backing out is always a valid way to finish.
+        // on the way out, because backing out is always a valid way to finish: it discards the
+        // edits, never the widget.
         val requested = requestedWidget()
         if (requested != null) {
             setResult(
@@ -110,6 +124,7 @@ class ConfigActivity : ComponentActivity() {
         }
 
         picked = savedInstanceState?.takeIf { KEY_PICKED in it.keySet() }?.getInt(KEY_PICKED)
+        visit = savedInstanceState?.getInt(KEY_VISIT) ?: 0
         placedBeforeAdding = savedInstanceState?.getIntArray(KEY_PLACED_BEFORE)?.toSet()
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.RESUMED) {
@@ -124,11 +139,15 @@ class ConfigActivity : ComponentActivity() {
 
                     is ConfigTarget.Widget -> {
                         BackHandler(enabled = picked != null) { pick(null) }
-                        // The screen holds its own state, so a different widget needs a fresh one.
-                        key(current.appWidgetId) { WidgetSettings(current.appWidgetId) }
+                        // The screen holds its own state, so a different widget needs a fresh one,
+                        // and so does a new visit. The keys also tell apart what the screen has
+                        // saved for a recreated activity.
+                        key(visit) {
+                            key(current.appWidgetId) { WidgetSettings(current.appWidgetId) }
+                        }
                     }
 
-                    ConfigTarget.NewWidget -> WidgetSettings(appWidgetId = null)
+                    ConfigTarget.NewWidget -> key(visit) { WidgetSettings(appWidgetId = null) }
                 }
             }
         }
@@ -148,26 +167,25 @@ class ConfigActivity : ComponentActivity() {
     @Composable
     private fun WidgetSettings(appWidgetId: Int?) {
         val isPicked = picked != null
+        val saved = savedLook(appWidgetId)
         ConfigScreen(
-            // Unavailable actions are left out of the list entirely rather than
-            // shown disabled: there is nothing the user could do to switch them on.
-            initialOrder = store.displayOrder(appWidgetId).filter { it.isAvailable(this) },
-            initialActions = WidgetConfig.availableOnly(store.actions(appWidgetId)) {
-                it.isAvailable(this)
-            },
-            initialOpacity = store.opacityPercent(appWidgetId),
+            initialOrder = saved.order,
+            initialActions = saved.actions,
+            initialOpacity = saved.opacityPercent,
             showAddToHomeScreen = appWidgetId == null && canPinWidget(),
-            onArrangementChange = { order, actions ->
-                store.setArrangement(appWidgetId, order, actions)
-                WidgetRefresh.request(this)
+            onAddToHomeScreen = { edited ->
+                // Before the launcher is asked, because a new widget draws itself from this.
+                save(appWidgetId, edited)
+                requestPinWidget()
             },
-            onOpacityChange = { percent ->
-                store.setOpacityPercent(appWidgetId, percent)
-                WidgetRefresh.request(this)
+            onDone = { edited ->
+                // Before going back to the list, which draws each widget as it is saved.
+                save(appWidgetId, edited)
+                // From the picker, the list is where the user came from and may have more to
+                // change.
+                if (isPicked) pick(null) else finish()
             },
-            onAddToHomeScreen = ::requestPinWidget,
-            // From the picker, the list is where the user came from and may have more to change.
-            onDone = { if (isPicked) pick(null) else finish() },
+            onAddAnother = ::requestPinWidget,
             // Only when the app was opened for its one widget. A widget's own settings entry
             // is about that widget, and the picker has this button itself.
             showAddAnother = appWidgetId != null && requestedWidget() == null &&
@@ -181,6 +199,20 @@ class ConfigActivity : ComponentActivity() {
             },
             onBack = if (isPicked) ({ pick(null) }) else null,
         )
+    }
+
+    /** What is saved for a widget, as far as this device can show it. */
+    private fun savedLook(appWidgetId: Int?) = WidgetLook(
+        // Unavailable actions are left out of the list entirely rather than
+        // shown disabled: there is nothing the user could do to switch them on.
+        order = store.displayOrder(appWidgetId).filter { it.isAvailable(this) },
+        actions = WidgetConfig.availableOnly(store.actions(appWidgetId)) { it.isAvailable(this) },
+        opacityPercent = store.opacityPercent(appWidgetId),
+    )
+
+    private fun save(appWidgetId: Int?, edited: WidgetLook) {
+        store.save(appWidgetId, shown = savedLook(appWidgetId), edited = edited)
+        WidgetRefresh.request(this)
     }
 
     private fun placedWidget(appWidgetId: Int): PlacedWidget {
@@ -250,6 +282,7 @@ class ConfigActivity : ComponentActivity() {
 
     private companion object {
         const val KEY_PICKED = "picked_widget"
+        const val KEY_VISIT = "visit"
         const val KEY_PLACED_BEFORE = "placed_before_adding"
     }
 }

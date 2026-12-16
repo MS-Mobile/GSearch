@@ -17,6 +17,8 @@ What the Glance migration broke and how each was found:
 - `config/ConfigActivity` — Compose, Material 3 — replaces the POC screen as the launcher
   entry point. Every edit saves immediately and pushes to the widget, so there is no save
   button and no way to leave holding unsaved changes.
+  *Superseded after 0.9.0:* edits are only saved and pushed once Done or Add to home screen is
+  tapped, and leaving any other way discards them. See `ConfigEdits`.
 - Buttons are chosen with switches and reordered by dragging a handle. The last enabled
   action cannot be switched off, since an empty pill has nothing to tap and no way back.
 - Opacity is a slider, applied to the pill only — the icons keep full strength at every
