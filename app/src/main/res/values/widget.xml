@@ -38,7 +38,6 @@
 
     <string name="config_title">Search bar</string>
     <string name="config_buttons_heading">Buttons</string>
-    <string name="config_buttons_hint">Drag the handle to reorder. Tapping the bar itself always searches.</string>
     <string name="config_reorder_description">Reorder %1$s</string>
     <string name="config_info_description">About %1$s</string>
     <string name="config_info_dismiss">Got it</string>

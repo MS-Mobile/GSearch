@@ -57,7 +57,7 @@ import com.msmobile.gsearch.widget.WidgetConfig
 import com.msmobile.gsearch.widget.WidgetLook
 import kotlin.math.roundToInt
 
-private val ROW_HEIGHT = 64.dp
+private val ROW_HEIGHT = 56.dp
 private val PREVIEW_PILL_HEIGHT = 56.dp
 private val PREVIEW_GLYPH_SIZE = 25.dp
 
@@ -105,7 +105,7 @@ fun ConfigScreen(
         },
         onBack = onBack,
         modifier = modifier,
-        spacing = 20.dp,
+        spacing = 12.dp,
         buttonBar = {
             ButtonBar {
                 // Which buttons these are tells the user whether they are setting up a new
@@ -135,11 +135,6 @@ fun ConfigScreen(
         Text(
             text = stringResource(R.string.config_buttons_heading),
             style = MaterialTheme.typography.titleMedium,
-        )
-        Text(
-            text = stringResource(R.string.config_buttons_hint),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
 
         ActionList(
