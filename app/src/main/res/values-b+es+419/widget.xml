@@ -13,6 +13,7 @@
     <string name="widget_action_live_info">Gemini solo permite que otras apps abran Live con la cámara encendida. Por eso, GSearch lo abre así y lo pasa a segundo plano en cuanto empieza a escuchar, lo que apaga la cámara y mantiene Live por voz en funcionamiento.\n\nLa primera vez, Live queda abierto para que puedas responder a las preguntas de Gemini.\n\nSi la app de Google no tiene acceso a la cámara, Gemini lo pide cada vez y Live queda abierto; elige No, gracias para continuar solo con voz.</string>
 
     <string name="config_title">Barra de búsqueda</string>
+    <string name="config_new_widgets_hint">Esta configuración es para el próximo widget que agregues. Para cambiar uno que ya está en la pantalla principal, mantenlo presionado y abre su configuración.</string>
     <string name="config_buttons_heading">Botones</string>
     <string name="config_buttons_hint">Arrastra el controlador para reordenar. Al tocar la barra, siempre se realiza una búsqueda.</string>
     <string name="config_reorder_description">Reordenar %1$s</string>

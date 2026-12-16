@@ -21,14 +21,12 @@ import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.LocalAppWidgetOptions
 import androidx.glance.appwidget.SizeMode
-
 import androidx.glance.appwidget.provideContent
 import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.glance.currentState
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
 import androidx.glance.layout.fillMaxSize
-
 
 /**
  * The search bar, composed rather than inflated.
@@ -49,6 +47,8 @@ class GSearchGlanceWidget(
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val wallpaper = wallpaperColorSource ?: SystemWallpaperColorSource(context)
+        val config = WidgetConfigStore(context)
+        val appWidgetId = GlanceAppWidgetManager(context).getAppWidgetId(id)
         provideContent {
             // The configuration is mirrored into the widget's Glance state and read back
             // from there, rather than read straight out of SharedPreferences.
@@ -61,11 +61,11 @@ class GSearchGlanceWidget(
             // way the widget sat exactly one edit behind. currentState is observable, so
             // writing it is what actually makes the widget redraw.
             //
-            // The fallback matters for a widget placed after the settings were changed:
-            // it has no state of its own yet, so it reads the app's preferences directly.
+            // The fallback matters for a widget that was only just placed: it has no state of
+            // its own yet, so it reads the saved configuration directly.
             val state = currentState<Preferences>()
             val stored = state[KEY_ACTIONS]?.let(WidgetConfig::parseActions)
-                ?: WidgetConfig.actions(context)
+                ?: config.actions(appWidgetId)
             // The minimum width is the portrait one, and is used for both orientations
             // because the widget spans the same cells in each.
             val cells = WidgetConfig.cellsWide(
@@ -77,7 +77,7 @@ class GSearchGlanceWidget(
             // hidden icons back.
             val actions = WidgetConfig.availableOnly(stored) { it.isAvailable(context) }
                 .take(cells)
-            val opacityPercent = state[KEY_OPACITY] ?: WidgetConfig.opacityPercent(context)
+            val opacityPercent = state[KEY_OPACITY] ?: config.opacityPercent(appWidgetId)
             // Mirrored like the rest, for the same reason: a direct read is not observable,
             // so a session already open would keep judging against the old wallpaper.
             val wallpaperColor = state[KEY_WALLPAPER_COLOR]?.let { Color(it) }
@@ -102,7 +102,7 @@ class GSearchGlanceWidget(
         val KEY_WALLPAPER_COLOR = intPreferencesKey("wallpaper_color")
 
         /**
-         * Copies the saved configuration into every placed widget's own state.
+         * Copies each placed widget's saved configuration into its own Glance state.
          *
          * Writing the state is what triggers recomposition; [GlanceAppWidget.updateAll]
          * alone does not, since nothing it observes would have changed.
@@ -111,21 +111,23 @@ class GSearchGlanceWidget(
             context: Context,
             wallpaperColorSource: WallpaperColorSource = SystemWallpaperColorSource(context),
         ) {
-            // Filtered here, not only at composition: availability is not Compose state, so
-            // a change to it alone would not redraw the widget. Writing the filtered list
-            // makes "Gemini was updated" a state change like any edit. Only the mirror is
-            // filtered — the saved preference keeps the action for when it returns.
-            val actions = WidgetConfig.serialiseActions(
-                WidgetConfig.availableOnly(WidgetConfig.actions(context)) { it.isAvailable(context) },
-            )
-            val opacity = WidgetConfig.opacityPercent(context)
+            val config = WidgetConfigStore(context)
+            val manager = GlanceAppWidgetManager(context)
             val wallpaperColor = wallpaperColorSource.primaryColor()?.toArgb()
-            GlanceAppWidgetManager(context)
-                .getGlanceIds(GSearchGlanceWidget::class.java)
+            manager.getGlanceIds(GSearchGlanceWidget::class.java)
                 .forEach { id ->
+                    val appWidgetId = manager.getAppWidgetId(id)
+                    // Filtered here, not only at composition: availability is not Compose state,
+                    // so a change to it alone would not redraw the widget. Writing the filtered
+                    // list makes "Gemini was updated" a state change like any edit. Only the
+                    // mirror is filtered — the saved preference keeps the action for when it
+                    // returns.
+                    val actions = WidgetConfig.availableOnly(config.actions(appWidgetId)) {
+                        it.isAvailable(context)
+                    }
                     updateAppWidgetState(context, id) { state ->
-                        state[KEY_ACTIONS] = actions
-                        state[KEY_OPACITY] = opacity
+                        state[KEY_ACTIONS] = WidgetConfig.serialiseActions(actions)
+                        state[KEY_OPACITY] = config.opacityPercent(appWidgetId)
                         if (wallpaperColor != null) {
                             state[KEY_WALLPAPER_COLOR] = wallpaperColor
                         } else {
@@ -136,4 +138,3 @@ class GSearchGlanceWidget(
         }
     }
 }
-

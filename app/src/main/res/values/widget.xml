@@ -37,6 +37,7 @@
     <string name="widget_action_live_info">Gemini only lets other apps open Live with the camera on. So GSearch opens it that way and moves it to the background as soon as it starts listening, which turns the camera off and keeps voice Live running.\n\nThe first time, Live stays open so you can answer Gemini\'s prompts.\n\nWithout camera access for the Google app, Gemini asks for it each time and Live stays open; choose No thanks to continue with voice only.</string>
 
     <string name="config_title">Search bar</string>
+    <string name="config_new_widgets_hint">These settings are for the next widget you add. To change one that is already on your home screen, touch and hold it, then open its settings.</string>
     <string name="config_buttons_heading">Buttons</string>
     <string name="config_buttons_hint">Drag the handle to reorder. Tapping the bar itself always searches.</string>
     <string name="config_reorder_description">Reorder %1$s</string>

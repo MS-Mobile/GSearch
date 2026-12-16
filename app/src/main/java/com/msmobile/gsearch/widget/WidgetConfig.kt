@@ -1,18 +1,11 @@
 package com.msmobile.gsearch.widget
 
-import android.content.Context
-import androidx.core.content.edit
-
 /**
- * What the widget shows, in what order, and how see-through it is — plus the settings
- * list's own arrangement, which covers the rows the bar does not show.
+ * The rules for what a widget shows, in what order, and how see-through it is — plus the
+ * settings list's own arrangement, which covers the rows the bar does not show.
  *
- * One configuration shared by every instance rather than one per widget id. The earlier
- * per-id storage was dropped because the settings screen is reachable from the launcher
- * icon, where there is no widget id to edit; keeping both would have meant a global
- * default plus per-instance overrides, and a user who configured one widget then opened
- * the app would silently be editing something else. Moving back to per-instance is a
- * change to [key] and the call sites that pass an id — nothing else here assumes global.
+ * Nothing here knows about a particular widget; [WidgetConfigStore] keeps one configuration
+ * per widget and applies these rules to it.
  */
 object WidgetConfig {
 
@@ -43,52 +36,6 @@ object WidgetConfig {
 
     /** Fully opaque, and the top of the range the settings slider offers. */
     const val MAX_OPACITY_PERCENT = 100
-
-    /** Fully opaque as an 8-bit channel, which is the scale the platform APIs use. */
-    private const val OPAQUE_ALPHA = 255
-
-    private const val PREFS = "gsearch_widget"
-    private const val KEY_ACTIONS = "actions"
-    private const val KEY_ORDER = "order"
-    private const val KEY_OPACITY = "opacity_percent"
-
-    /**
-     * The enabled actions in display order.
-     *
-     * Falls back to the defaults when nothing is stored or the stored value has decayed to
-     * nothing — an empty bar is never a useful state, and the settings screen refuses to
-     * save one, so this can only be reached by a corrupt or hand-edited preference.
-     */
-    fun actions(context: Context): List<WidgetAction> =
-        parseActions(prefs(context).getString(KEY_ACTIONS, null))
-
-    /**
-     * Every action in the order the settings list shows them, switched-off ones included.
-     *
-     * Stored separately from [actions] because that key holds only what the bar shows, so
-     * it has nowhere to record where a switched-off row sits. Without this the list was
-     * rebuilt on every open as "enabled first, then the rest in declaration order", which
-     * silently discarded two things the user had done: dragging a row while it was
-     * switched off, and switching a row off at all — the row jumped to the bottom next
-     * time the screen was opened.
-     */
-    fun displayOrder(context: Context): List<WidgetAction> =
-        parseOrder(prefs(context).getString(KEY_ORDER, null), actions(context))
-
-    /**
-     * Saves both halves of an arrangement — where every row sits, and which of them the
-     * bar shows — in one edit.
-     *
-     * One function rather than two setters because the two keys have to agree: the
-     * enabled actions appear in both, and a caller that wrote only one would leave the
-     * settings list and the bar disagreeing about their order.
-     */
-    fun setArrangement(context: Context, order: List<WidgetAction>, enabled: List<WidgetAction>) {
-        prefs(context).edit {
-            putString(KEY_ORDER, serialiseOrder(order))
-            putString(KEY_ACTIONS, serialiseActions(enabled))
-        }
-    }
 
     /** Shared by the preferences store and the widget's own state, which mirrors it. */
     fun serialiseActions(actions: List<WidgetAction>): String =
@@ -155,19 +102,6 @@ object WidgetConfig {
         return maxOf(cells, widgetWidthDp / WIDEST_PHONE_CELL_DP)
     }
 
-    /** 100 means as designed — the pill drawable is opaque and alpha comes only from here. */
-    fun opacityPercent(context: Context): Int =
-        prefs(context).getInt(KEY_OPACITY, DEFAULT_OPACITY_PERCENT)
-            .coerceIn(0, MAX_OPACITY_PERCENT)
-
-    fun setOpacityPercent(context: Context, percent: Int) {
-        prefs(context).edit { putInt(KEY_OPACITY, percent.coerceIn(0, MAX_OPACITY_PERCENT)) }
-    }
-
-    /** The 0..255 value [android.widget.RemoteViews] and Glance both want. */
-    fun backgroundAlpha(context: Context): Int =
-        opacityPercent(context) * OPAQUE_ALPHA / MAX_OPACITY_PERCENT
-
     /**
      * What tapping the bar between the icons does.
      *
@@ -175,11 +109,6 @@ object WidgetConfig {
      * on the pill to type a query keeps working no matter where Search sits in the order.
      * Falls back to the first action rather than doing nothing when Search is switched off.
      */
-    fun backgroundAction(context: Context): WidgetAction = backgroundActionIn(actions(context))
-
-    /** As [backgroundAction], for callers that already hold the resolved list. */
     fun backgroundActionIn(actions: List<WidgetAction>): WidgetAction =
         if (WidgetAction.SEARCH in actions) WidgetAction.SEARCH else actions.first()
-
-    private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 }

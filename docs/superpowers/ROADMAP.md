@@ -39,6 +39,11 @@ per-instance overrides, and a user who configured one widget and then opened the
 have been silently editing something else. Moving back to per-instance is a change to the
 preference key and the call sites that pass an id.
 
+*Superseded after 0.9.0:* each widget now keeps its own configuration, erased with the widget. The
+launcher icon edits the only widget there is, or, with none or several placed, what the next one
+starts from, and the screen says so. Its one button is "Add to home screen" in that second case and
+"Done" when editing a placed widget. See `WidgetConfigStore` and `widgetToConfigure`.
+
 ## Phase 2 — Glance (done)
 
 `GSearchWidgetProvider` kept its class name and became a `GlanceAppWidgetReceiver`, so the

@@ -18,6 +18,23 @@ class GSearchWidgetProvider : GlanceAppWidgetReceiver() {
 
     override val glanceAppWidget: GlanceAppWidget = GSearchGlanceWidget()
 
+    /** Erases the configuration along with the widget, which nothing could reach any more. */
+    override fun onDeleted(context: Context, appWidgetIds: IntArray) {
+        super.onDeleted(context, appWidgetIds)
+        WidgetConfigStore(context).delete(appWidgetIds)
+    }
+
+    /**
+     * Preferences are included in backups but widget ids are not stable across them, so each
+     * configuration has to follow its widget to the new id. Glance's mirrored state is backed
+     * up under the old ids too, hence the refresh.
+     */
+    override fun onRestored(context: Context, oldWidgetIds: IntArray, newWidgetIds: IntArray) {
+        super.onRestored(context, oldWidgetIds, newWidgetIds)
+        WidgetConfigStore(context).move(oldWidgetIds, newWidgetIds)
+        WidgetRefresh.request(context)
+    }
+
     companion object {
 
         /**

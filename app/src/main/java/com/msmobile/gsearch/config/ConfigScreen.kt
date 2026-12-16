@@ -24,7 +24,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -76,12 +75,14 @@ fun ConfigScreen(
     initialOrder: List<WidgetAction>,
     initialActions: List<WidgetAction>,
     initialOpacity: Int,
-    canPinWidget: Boolean,
+    showAddToHomeScreen: Boolean,
     onArrangementChange: (order: List<WidgetAction>, enabled: List<WidgetAction>) -> Unit,
     onOpacityChange: (Int) -> Unit,
     onAddToHomeScreen: () -> Unit,
     onDone: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Says that this edits the next widget to be added, not one already placed. */
+    showNewWidgetsHint: Boolean = false,
     /** The action whose info dialog starts open; only previews set it. */
     initialInfo: WidgetAction? = null,
 ) {
@@ -118,6 +119,13 @@ fun ConfigScreen(
                 text = stringResource(R.string.config_title),
                 style = MaterialTheme.typography.headlineSmall,
             )
+            if (showNewWidgetsHint) {
+                Text(
+                    text = stringResource(R.string.config_new_widgets_hint),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
 
             WidgetPreview(actions = enabledInOrder(), opacityPercent = opacity.roundToInt())
 
@@ -161,17 +169,17 @@ fun ConfigScreen(
                 modifier = Modifier.testTag("opacity_slider"),
             )
 
-            if (canPinWidget) {
-                OutlinedButton(
-                    onClick = onAddToHomeScreen,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(stringResource(R.string.config_add_to_home))
-                }
-            }
-
-            Button(onClick = onDone, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.config_done))
+            // One button, never both: which one it is tells the user whether they are setting
+            // up a new widget or changing one they already have.
+            Button(
+                onClick = if (showAddToHomeScreen) onAddToHomeScreen else onDone,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(
+                    stringResource(
+                        if (showAddToHomeScreen) R.string.config_add_to_home else R.string.config_done,
+                    ),
+                )
             }
         }
     }
@@ -415,11 +423,12 @@ internal fun ConfigScreenPreview(
             initialOrder = WidgetConfig.parseOrder(stored = null, enabled = config.actions),
             initialActions = config.actions,
             initialOpacity = config.opacityPercent,
-            canPinWidget = config.canPinWidget,
+            showAddToHomeScreen = config.showAddToHomeScreen,
             onArrangementChange = { _, _ -> },
             onOpacityChange = {},
             onAddToHomeScreen = {},
             onDone = {},
+            showNewWidgetsHint = config.showNewWidgetsHint,
             initialInfo = config.infoOpenFor,
         )
     }
