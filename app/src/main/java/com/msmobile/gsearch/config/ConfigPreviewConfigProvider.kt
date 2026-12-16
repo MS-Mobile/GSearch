@@ -22,6 +22,8 @@ internal data class ConfigPreviewConfig(
     val infoOpenFor: WidgetAction? = null,
     val showAddAnother: Boolean = false,
     val widgetNumber: Int? = null,
+    /** Actions left out of the list, as on a device that cannot perform them. */
+    val unavailable: Set<WidgetAction> = emptySet(),
 )
 
 /**
@@ -95,6 +97,14 @@ internal class ConfigPreviewConfigProvider : PreviewParameterProvider<ConfigPrev
             opacityPercent = WidgetConfig.DEFAULT_OPACITY_PERCENT,
             showAddToHomeScreen = false,
             widgetNumber = 2,
+        ),
+        // Fewer rows, as without the Gemini app: the only render short enough to reach the
+        // button that reverts to the defaults, which is enabled because these are not them.
+        ConfigPreviewConfig(
+            configName = "Revert To Default",
+            actions = listOf(WidgetAction.LENS, WidgetAction.SEARCH),
+            opacityPercent = 50,
+            unavailable = setOf(WidgetAction.GUIDED_VISION, WidgetAction.GEMINI_LIVE),
         ),
     )
 

@@ -199,6 +199,26 @@ class WidgetConfigTest {
         assertTrue(WidgetAction.GEMINI_LIVE !in WidgetConfig.DEFAULT_ACTIONS)
     }
 
+    @Test
+    fun `the default look undoes any rearranging, switched-off rows included`() {
+        assertEquals(
+            WidgetLook(
+                order = listOf(SEARCH, MIC, LENS, GEMINI, GUIDED_VISION),
+                actions = listOf(SEARCH, MIC, LENS),
+                opacityPercent = 90,
+            ),
+            WidgetConfig.defaultLook(shown = listOf(GUIDED_VISION, GEMINI, LENS, MIC, SEARCH)),
+        )
+    }
+
+    @Test
+    fun `the default look has only the rows the list shows`() {
+        assertEquals(
+            listOf(SEARCH, MIC, LENS, GEMINI),
+            WidgetConfig.defaultLook(shown = listOf(GEMINI, LENS, SEARCH, MIC)).order,
+        )
+    }
+
     /**
      * Renaming a constant silently reconfigures every widget already on a home screen, since
      * the old name stops resolving and the bar decays to the defaults. Spelling the wire
