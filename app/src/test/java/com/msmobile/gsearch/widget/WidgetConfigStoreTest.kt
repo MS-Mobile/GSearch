@@ -2,6 +2,7 @@ package com.msmobile.gsearch.widget
 
 import androidx.core.content.edit
 import com.msmobile.gsearch.widget.WidgetAction.GEMINI
+import com.msmobile.gsearch.widget.WidgetAction.GEMINI_LIVE
 import com.msmobile.gsearch.widget.WidgetAction.LENS
 import com.msmobile.gsearch.widget.WidgetAction.MIC
 import com.msmobile.gsearch.widget.WidgetAction.SEARCH
@@ -65,6 +66,40 @@ class WidgetConfigStoreTest {
     }
 
     @Test
+    fun `confirming edits saves the order, the buttons and the opacity`() {
+        store.save(FIRST, shown = SHOWN, edited = WidgetLook(listOf(LENS, MIC), listOf(MIC), 20))
+
+        assertEquals(listOf(LENS, MIC), store.displayOrder(FIRST).take(2))
+        assertEquals(listOf(MIC), store.actions(FIRST))
+        assertEquals(20, store.opacityPercent(FIRST))
+    }
+
+    /** The buttons are the same before and after, so only the order can tell there was an edit. */
+    @Test
+    fun `confirming saves a switched-off row that was moved`() {
+        store.save(FIRST, shown = SHOWN, edited = SHOWN.copy(order = listOf(MIC, SEARCH, LENS)))
+
+        assertEquals(listOf(MIC, SEARCH, LENS), store.displayOrder(FIRST).take(3))
+    }
+
+    /** Live stands for any action that is stored but not shown, being unavailable for now. */
+    @Test
+    fun `confirming without touching the buttons keeps the ones that are hidden`() {
+        store.setArrangement(
+            FIRST,
+            order = listOf(GEMINI_LIVE, SEARCH, LENS, MIC),
+            enabled = listOf(GEMINI_LIVE, SEARCH, LENS),
+        )
+
+        store.save(FIRST, shown = SHOWN, edited = SHOWN)
+        store.save(FIRST, shown = SHOWN, edited = SHOWN.copy(opacityPercent = 20))
+
+        assertEquals(listOf(GEMINI_LIVE, SEARCH, LENS), store.actions(FIRST))
+        assertEquals(listOf(GEMINI_LIVE, SEARCH, LENS, MIC), store.displayOrder(FIRST).take(4))
+        assertEquals(20, store.opacityPercent(FIRST))
+    }
+
+    @Test
     fun `removing a widget erases everything saved for it and nothing else`() {
         store.setOpacityPercent(TEMPLATE, 80)
         store.setArrangement(SECOND, order = listOf(MIC), enabled = listOf(MIC))
@@ -114,6 +149,7 @@ class WidgetConfigStoreTest {
     }
 
     private companion object {
+        val SHOWN = WidgetLook(listOf(SEARCH, LENS, MIC), listOf(SEARCH, LENS), 90)
         val TEMPLATE: Int? = null
         const val FIRST = 7
         const val SECOND = 8

@@ -5,6 +5,18 @@ import android.content.SharedPreferences
 import androidx.core.content.edit
 
 /**
+ * Everything the settings screen can change about a widget.
+ *
+ * @param order every row of the settings list, switched-off ones included.
+ * @param actions the enabled ones among them, in the same order.
+ */
+data class WidgetLook(
+    val order: List<WidgetAction>,
+    val actions: List<WidgetAction>,
+    val opacityPercent: Int,
+)
+
+/**
  * Where each widget's configuration is saved, under that widget's own id.
  *
  * Every function taking a nullable id accepts null for the template: what a widget shows
@@ -43,6 +55,22 @@ class WidgetConfigStore(private val prefs: SharedPreferences) {
         stored = prefs.getString(arrangementKey(KEY_ORDER, appWidgetId), null),
         enabled = actions(appWidgetId),
     )
+
+    /**
+     * Saves what the user changed between [shown] and [edited], and only that.
+     *
+     * What is shown leaves out the actions this device cannot perform. Writing it back
+     * unchanged would erase them from a widget the user only looked at, and they could no
+     * longer return by themselves — see [WidgetAction.isAvailable].
+     */
+    fun save(appWidgetId: Int?, shown: WidgetLook, edited: WidgetLook) {
+        if (edited.order != shown.order || edited.actions != shown.actions) {
+            setArrangement(appWidgetId, edited.order, edited.actions)
+        }
+        if (edited.opacityPercent != shown.opacityPercent) {
+            setOpacityPercent(appWidgetId, edited.opacityPercent)
+        }
+    }
 
     /**
      * Saves both halves of an arrangement — where every row sits, and which of them the
