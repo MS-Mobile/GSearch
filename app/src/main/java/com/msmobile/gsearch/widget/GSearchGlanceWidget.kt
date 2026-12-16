@@ -7,6 +7,7 @@ package com.msmobile.gsearch.widget
 //  - ColorProvider is taken from androidx.glance.color, not androidx.glance.unit. Only the
 //    day/night pair can carry a runtime alpha and a night variant; the unit one takes a
 //    single colour or a resource id and can do neither.
+import android.appwidget.AppWidgetManager
 import android.content.Context
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
@@ -16,6 +17,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.glance.GlanceId
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetManager
+import androidx.glance.appwidget.LocalAppWidgetOptions
 import androidx.glance.appwidget.SizeMode
 
 import androidx.glance.appwidget.provideContent
@@ -59,7 +61,15 @@ class GSearchGlanceWidget(
             val state = currentState<Preferences>()
             val stored = state[KEY_ACTIONS]?.let(WidgetConfig::parseActions)
                 ?: WidgetConfig.actions(context)
-            val actions = WidgetConfig.availableOnly(stored) { it.isAvailable(context) }
+            // Trimmed here and not in what is stored, so widening the widget brings the
+            // hidden icons back. The minimum width is the portrait one, and is used for both
+            // orientations because the widget spans the same cells in each.
+            val actions = WidgetConfig.fitting(
+                actions = WidgetConfig.availableOnly(stored) { it.isAvailable(context) },
+                widgetWidthDp = LocalAppWidgetOptions.current
+                    .getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH),
+                screenWidthDp = context.resources.configuration.smallestScreenWidthDp,
+            )
             val opacityPercent = state[KEY_OPACITY] ?: WidgetConfig.opacityPercent(context)
             // Mirrored like the rest, for the same reason: a direct read is not observable,
             // so a session already open would keep judging against the old wallpaper.

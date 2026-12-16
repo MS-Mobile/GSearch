@@ -7,7 +7,9 @@
   the default search + mic + lens. Enabling a fourth slot needs a manual resize — the
   widget cannot grow its own cell.
 
-  Resizable horizontally: the pill stays centred and simply gets more room around it.
+  Resizable horizontally down to a single cell, with one icon per cell: a bar narrower than
+  its icons shows the first ones that fit (WidgetConfig.fitting). 40dp is below one cell on
+  any launcher, so none of them rounds the minimum up to two.
 
   configure + widgetFeatures put a settings entry in the launcher's long-press menu.
   `configuration_optional` is what keeps the widget usable the moment it is dropped: the
@@ -21,7 +23,7 @@
     android:description="@string/widget_description"
     android:initialLayout="@layout/widget_search_bar"
     android:minHeight="48dp"
-    android:minResizeWidth="110dp"
+    android:minResizeWidth="40dp"
     android:minWidth="170dp"
     android:previewLayout="@layout/widget_search_bar"
     android:resizeMode="horizontal"

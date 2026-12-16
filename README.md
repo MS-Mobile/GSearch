@@ -6,7 +6,8 @@
 
 An Android home screen widget that replaces the stock Google search bar with one you
 choose the buttons for. Pick which of Search, Voice search, Lens and Gemini appear, drag
-them into the order you want, set how see-through the pill is — and nothing else. The app
+them into the order you want, set how see-through the pill is — and nothing else. Resize it
+down to a single cell if you like: it shows one button per cell, first ones first. The app
 declares no permissions at all, makes no network call of its own, and stores nothing beyond
 those preferences.
 
