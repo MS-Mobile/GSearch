@@ -18,7 +18,7 @@ espressoCore = "3.7.0"
 appcompat = "1.8.0"
 material = "1.14.0"
 # Compose comes in for the config screen and is also what Glance is built on.
-composeBom = "2026.09.00"
+composeBom = "2026.12.00"
 # Ahead of the BOM, for ButtonGroup. The first BOM with 1.5 also moves Compose UI to 1.13, which
 # needs compileSdk 37.1; drop this override once the BOM is raised past 2026.09.
 composeMaterial3 = "1.5.0"
