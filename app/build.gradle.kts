@@ -28,7 +28,9 @@ detekt {
 android {
     namespace = "com.msmobile.gsearch"
     compileSdk {
-        version = release(libs.versions.android.compile.sdk.get().toInt())
+        version = release(libs.versions.android.compile.sdk.asProvider().get().toInt()) {
+            minorApiLevel = libs.versions.android.compile.sdk.minor.get().toInt()
+        }
     }
 
     defaultConfig {

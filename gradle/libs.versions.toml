@@ -1,6 +1,7 @@
 [versions]
 agp = "9.5.3"
 android-compile-sdk="37"
+android-compile-sdk-minor="1"
 android-min-sdk="26"
 android-target-sdk="37"
 # The Kotlin the whole build runs on. AGP 9 ships its own — 9.4.0 bundles 2.2.10 — but the
