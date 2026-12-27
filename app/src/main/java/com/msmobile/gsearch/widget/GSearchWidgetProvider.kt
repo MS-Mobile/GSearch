@@ -2,10 +2,16 @@ package com.msmobile.gsearch.widget
 
 import android.appwidget.AppWidgetManager
 import android.content.Context
+import android.util.Log
+import androidx.glance.GlanceId
 import androidx.glance.appwidget.GlanceAppWidget
+import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
+import androidx.glance.appwidget.compose
 import androidx.glance.appwidget.updateAll
 import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableSharedFlow
 
 /**
@@ -67,12 +73,41 @@ class GSearchWidgetProvider : GlanceAppWidgetReceiver() {
          * way the RemoteViews version did. The broadcast is not reliable here: with rapid
          * edits the widget was measured still showing a superseded configuration after the
          * preferences had already been written, because each broadcast kicks off an async
-         * recomposition that the next edit can outrun. `updateAll` suspends until the new
-         * content is actually handed to the host, so the caller can sequence edits.
+         * recomposition that the next edit can outrun.
+         *
+         * Glance's update is not enough by itself either, because it leaves the drawing to a
+         * WorkManager job. When the system interrupts that job, WorkManager waits 30 seconds or
+         * more before retrying, and until then Glance takes the job for a running one and only
+         * queues updates for it: Done was tapped time after time on a Galaxy Tab without the
+         * widget changing. So each widget is also drawn right here, without the job. The update
+         * still has to be sent, or a session that is open would later redraw the old look.
          */
         suspend fun refreshAll(context: Context) {
+            val widget = GSearchGlanceWidget()
             GSearchGlanceWidget.pushConfig(context)
-            GSearchGlanceWidget().updateAll(context)
+            widget.updateAll(context)
+            GlanceAppWidgetManager(context).getGlanceIds(GSearchGlanceWidget::class.java)
+                .forEach { id -> drawNow(context, widget, id) }
         }
+
+        private suspend fun drawNow(context: Context, widget: GlanceAppWidget, id: GlanceId) {
+            val appWidgetManager = AppWidgetManager.getInstance(context)
+            val appWidgetId = GlanceAppWidgetManager(context).getAppWidgetId(id)
+            runCatching {
+                // Without the options the bar would not know how many cells it has.
+                val options = appWidgetManager.getAppWidgetOptions(appWidgetId)
+                appWidgetManager.updateAppWidget(
+                    appWidgetId,
+                    widget.compose(context, id, options),
+                )
+            }.onFailure { error ->
+                // A failed composition also surfaces as a CancellationException, so only a real
+                // cancellation may end the caller, which serves every later refresh too.
+                currentCoroutineContext().ensureActive()
+                Log.w(TAG, "Could not draw widget $appWidgetId", error)
+            }
+        }
+
+        private const val TAG = "GSearchWidgetProvider"
     }
 }
