@@ -56,6 +56,17 @@ class WidgetIconTintTest {
     }
 
     @Test
+    fun `a faded glyph stands out less than a normal one but still shows`() {
+        listOf(dayPill, nightPill).forEach { pill ->
+            val glyph = resolve(pill, 1f, null)
+            val faded = WidgetIconTint.faded(glyph, pill, 1f, null)
+            assertTrue(WidgetIconTint.contrast(faded, pill) < WidgetIconTint.contrast(glyph, pill))
+            assertTrue(WidgetIconTint.contrast(faded, pill) > 1f)
+            assertEquals(1f, faded.alpha, DELTA)
+        }
+    }
+
+    @Test
     fun `contrast runs from 1 for identical colours to 21 for black on white`() {
         assertEquals(1f, WidgetIconTint.contrast(dark, dark), DELTA)
         assertEquals(21f, WidgetIconTint.contrast(Color.Black, Color.White), DELTA)

@@ -68,6 +68,9 @@ class WidgetActionActivity : Activity() {
             Toast.makeText(this, R.string.widget_action_unavailable, Toast.LENGTH_SHORT).show()
         }
 
+        // Tapping a button is when a stale look is noticed: the system has just shown its
+        // "app paused" dialog, or opened an app that is still greyed out.
+        WidgetRefresh.requestIfSuspensionChanged(this)
         finish()
     }
 

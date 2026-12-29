@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.LocalSize
@@ -22,11 +23,13 @@ import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.LocalAppWidgetOptions
 import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.provideContent
+import androidx.glance.appwidget.state.getAppWidgetState
 import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.glance.currentState
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
 import androidx.glance.layout.fillMaxSize
+import androidx.glance.state.PreferencesGlanceStateDefinition
 
 /**
  * The search bar, composed rather than inflated.
@@ -82,6 +85,8 @@ class GSearchGlanceWidget(
             // so a session already open would keep judging against the old wallpaper.
             val wallpaperColor = state[KEY_WALLPAPER_COLOR]?.let { Color(it) }
                 ?: wallpaper.primaryColor()
+            val suspended = state[KEY_SUSPENDED]
+                ?: AppSuspension.suspendedActions(context).names()
 
             // Centres the circle a single cell gets, which is narrower than the cell.
             Box(modifier = GlanceModifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -90,6 +95,7 @@ class GSearchGlanceWidget(
                     opacity = opacityPercent / 100f,
                     barAction = WidgetConfig.backgroundActionIn(actions),
                     wallpaperColor = wallpaperColor,
+                    suspendedActions = actions.filter { it.name in suspended }.toSet(),
                     circleSize = if (cells == 1) circleSizeIn(LocalSize.current) else null,
                 )
             }
@@ -100,6 +106,7 @@ class GSearchGlanceWidget(
         val KEY_ACTIONS = stringPreferencesKey("actions")
         val KEY_OPACITY = intPreferencesKey("opacity_percent")
         val KEY_WALLPAPER_COLOR = intPreferencesKey("wallpaper_color")
+        val KEY_SUSPENDED = stringSetPreferencesKey("suspended_actions")
 
         /**
          * Copies each placed widget's saved configuration into its own Glance state.
@@ -114,6 +121,7 @@ class GSearchGlanceWidget(
             val config = WidgetConfigStore(context)
             val manager = GlanceAppWidgetManager(context)
             val wallpaperColor = wallpaperColorSource.primaryColor()?.toArgb()
+            val suspended = AppSuspension.suspendedActions(context).names()
             manager.getGlanceIds(GSearchGlanceWidget::class.java)
                 .forEach { id ->
                     val appWidgetId = manager.getAppWidgetId(id)
@@ -128,6 +136,7 @@ class GSearchGlanceWidget(
                     updateAppWidgetState(context, id) { state ->
                         state[KEY_ACTIONS] = WidgetConfig.serialiseActions(actions)
                         state[KEY_OPACITY] = config.opacityPercent(appWidgetId)
+                        state[KEY_SUSPENDED] = suspended
                         if (wallpaperColor != null) {
                             state[KEY_WALLPAPER_COLOR] = wallpaperColor
                         } else {
@@ -136,5 +145,17 @@ class GSearchGlanceWidget(
                     }
                 }
         }
+
+        /** Whether any placed widget was last drawn with different buttons greyed out. */
+        suspend fun isSuspensionOutdated(context: Context): Boolean {
+            val suspended = AppSuspension.suspendedActions(context).names()
+            return GlanceAppWidgetManager(context).getGlanceIds(GSearchGlanceWidget::class.java)
+                .any { id ->
+                    val state = getAppWidgetState(context, PreferencesGlanceStateDefinition, id)
+                    state[KEY_SUSPENDED] != suspended
+                }
+        }
+
+        private fun Set<WidgetAction>.names(): Set<String> = map { it.name }.toSet()
     }
 }

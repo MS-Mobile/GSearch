@@ -39,6 +39,9 @@ internal fun circleSizeIn(cell: DpSize): Dp = minOf(cell.width, cell.height, BAR
  *
  * [wallpaperColor] is what the glyph colour is judged against once the pill is see-through —
  * see [WidgetIconTint]. Null means unknown, and leaves the glyphs as they read on the pill.
+ *
+ * [suspendedActions] are drawn faded but stay tappable: the tap is what brings up the system's
+ * own explanation of why the app is paused.
  */
 @Composable
 fun GSearchBar(
@@ -46,12 +49,14 @@ fun GSearchBar(
     opacity: Float,
     barAction: WidgetAction,
     wallpaperColor: Color?,
+    suspendedActions: Set<WidgetAction> = emptySet(),
     circleSize: Dp? = null,
 ) {
     GSearchBarContent(
         actions = actions,
         opacity = opacity,
         wallpaperColor = wallpaperColor,
+        suspendedActions = suspendedActions,
         circleSize = circleSize,
         onBarClicked = { context ->
             actionStartActivity(WidgetActionActivity.intentFor(context, barAction))
@@ -68,11 +73,13 @@ private fun GSearchBarContent(
     actions: List<WidgetAction>,
     opacity: Float,
     wallpaperColor: Color?,
+    suspendedActions: Set<WidgetAction>,
     circleSize: Dp?,
     onBarClicked: (Context) -> Action,
 ) {
     val context = PreviewCompatGlanceContext.current
-    val iconTint = iconTint(context, opacity, wallpaperColor)
+    val iconTint = iconTint(context, opacity, wallpaperColor, faded = false)
+    val suspendedTint = iconTint(context, opacity, wallpaperColor, faded = true)
 
     PreviewCompatGlanceBox(
         modifier = barSize(circleSize)
@@ -103,7 +110,7 @@ private fun GSearchBarContent(
                         resId = action.iconRes,
                         contentDescription = context.getString(action.labelRes),
                         modifier = PreviewCompatGlanceModifier.size(GLYPH_SIZE),
-                        tint = iconTint,
+                        tint = if (action in suspendedActions) suspendedTint else iconTint,
                     )
                 }
             }
@@ -163,17 +170,24 @@ private fun pillColor(context: Context, @ColorRes colorRes: Int, opacity: Float)
  * Below API 31 the pill is the opaque shape drawable whatever the setting says — see
  * [pillBackground] — so the glyphs are judged against a solid pill there too.
  */
-private fun iconTint(context: Context, opacity: Float, wallpaperColor: Color?): DayNightColor {
+private fun iconTint(
+    context: Context,
+    opacity: Float,
+    wallpaperColor: Color?,
+    faded: Boolean,
+): DayNightColor {
     val effectiveOpacity = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) opacity else 1f
     val dark = color(context, R.color.widget_icon_dark)
     val light = color(context, R.color.widget_icon_light)
-    fun against(@ColorRes pill: Int) = WidgetIconTint.resolve(
-        pill = color(context, pill),
-        opacity = effectiveOpacity,
-        wallpaper = wallpaperColor,
-        dark = dark,
-        light = light,
-    )
+    fun against(@ColorRes pillRes: Int): Color {
+        val pill = color(context, pillRes)
+        val glyph = WidgetIconTint.resolve(pill, effectiveOpacity, wallpaperColor, dark, light)
+        return if (faded) {
+            WidgetIconTint.faded(glyph, pill, effectiveOpacity, wallpaperColor)
+        } else {
+            glyph
+        }
+    }
     return DayNightColor(
         day = against(R.color.widget_pill_day),
         night = against(R.color.widget_pill_night),
@@ -207,6 +221,7 @@ internal fun GSearchBarPreview(
             opacity = config.opacity,
             barAction = WidgetConfig.backgroundActionIn(config.actions),
             wallpaperColor = config.wallpaperColor,
+            suspendedActions = config.suspendedActions,
             circleSize = config.circleSize,
         )
     }

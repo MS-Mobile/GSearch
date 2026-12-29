@@ -33,7 +33,15 @@ class GSearchWidgetProvider : GlanceAppWidgetReceiver() {
         appWidgetIds: IntArray,
     ) {
         super.onUpdate(context, appWidgetManager, appWidgetIds)
+        // Also how the alarm comes back after a reboot, which clears it.
+        SuspensionCheckReceiver.schedule(context)
         placementChanges.tryEmit(Unit)
+    }
+
+    /** The last widget is gone, so there is nothing left to keep up to date. */
+    override fun onDisabled(context: Context) {
+        super.onDisabled(context)
+        SuspensionCheckReceiver.cancel(context)
     }
 
     /** Erases the configuration along with the widget, which nothing could reach any more. */

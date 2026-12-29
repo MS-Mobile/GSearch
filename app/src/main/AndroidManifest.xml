@@ -29,6 +29,7 @@
     </queries>
 
     <application
+        android:name=".GSearchApplication"
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
@@ -83,6 +84,11 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/gsearch_widget_info" />
         </receiver>
+
+        <!-- Woken by an alarm only; see SuspensionCheckReceiver. -->
+        <receiver
+            android:name=".widget.SuspensionCheckReceiver"
+            android:exported="false" />
 
     </application>
 

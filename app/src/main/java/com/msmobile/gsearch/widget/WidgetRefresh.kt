@@ -6,6 +6,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /**
  * The one way to ask every placed widget to re-read the saved configuration.
@@ -42,10 +44,13 @@ object WidgetRefresh {
      */
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
+    /** Keeps suspension checks, which are not queued in [requests], from overlapping those. */
+    private val refreshing = Mutex()
+
     init {
         scope.launch {
             for (appContext in requests) {
-                GSearchWidgetProvider.refreshAll(appContext)
+                refreshing.withLock { GSearchWidgetProvider.refreshAll(appContext) }
             }
         }
     }
@@ -53,5 +58,27 @@ object WidgetRefresh {
     /** Safe to call from any thread and however close together the calls come. */
     fun request(context: Context) {
         requests.trySend(context.applicationContext)
+    }
+
+    /**
+     * Redraws only if a button's app was suspended or released since the widgets were last
+     * drawn, so it is cheap enough to call on every tap and every periodic check.
+     *
+     * [onFinished] runs once any redraw is done, for a receiver that has to keep the process
+     * alive until then.
+     */
+    fun requestIfSuspensionChanged(context: Context, onFinished: () -> Unit = {}) {
+        val appContext = context.applicationContext
+        scope.launch {
+            try {
+                refreshing.withLock {
+                    if (GSearchGlanceWidget.isSuspensionOutdated(appContext)) {
+                        GSearchWidgetProvider.refreshAll(appContext)
+                    }
+                }
+            } finally {
+                onFinished()
+            }
+        }
     }
 }
