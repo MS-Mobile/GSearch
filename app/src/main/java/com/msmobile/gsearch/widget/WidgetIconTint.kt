@@ -5,6 +5,7 @@ import android.content.Context
 import android.os.Build
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 
 /**
@@ -60,20 +61,24 @@ class SystemWallpaperColorSource(private val context: Context) : WallpaperColorS
  */
 object WidgetIconTint {
 
-    fun resolve(
-        pill: Color,
-        opacity: Float,
-        wallpaper: Color?,
-        dark: Color,
-        light: Color,
-    ): Color {
-        val effective = if (wallpaper == null) {
+    fun resolve(pill: Color, opacity: Float, wallpaper: Color?, dark: Color, light: Color): Color =
+        pickFor(behindGlyphs(pill, opacity, wallpaper), dark, light)
+
+    /**
+     * [glyph] faded towards what is behind it, for a button whose app is suspended.
+     *
+     * Blended into a solid colour because a widget's tint cannot carry an alpha: the image
+     * filter Glance uses keeps the alpha of the drawable and discards the tint's.
+     */
+    fun faded(glyph: Color, pill: Color, opacity: Float, wallpaper: Color?): Color =
+        lerp(behindGlyphs(pill, opacity, wallpaper), glyph, FADED_STRENGTH)
+
+    private fun behindGlyphs(pill: Color, opacity: Float, wallpaper: Color?): Color =
+        if (wallpaper == null) {
             pill.copy(alpha = 1f)
         } else {
             pill.copy(alpha = opacity.coerceIn(0f, 1f)).compositeOver(wallpaper.copy(alpha = 1f))
         }
-        return pickFor(effective, dark, light)
-    }
 
     /** WCAG 2 contrast ratio, from 1 (identical) to 21 (black on white). */
     fun contrast(a: Color, b: Color): Float {
@@ -86,4 +91,7 @@ object WidgetIconTint {
         if (contrast(dark, background) >= contrast(light, background)) dark else light
 
     private const val LUMINANCE_OFFSET = 0.05f
+
+    /** Material's opacity for disabled content. */
+    private const val FADED_STRENGTH = 0.38f
 }

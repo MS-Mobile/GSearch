@@ -89,6 +89,7 @@ they sit alongside a release install.
 
 ```
 com.msmobile.gsearch/
+├── GSearchApplication.kt          # Listens for apps being paused while the process lives
 ├── config/             # Settings screen (Compose, Material 3)
 │   ├── ConfigActivity.kt          # Launcher entry + the widget's `android:configure` target
 │   ├── ConfigScreen.kt            # Switches, drag-to-reorder, opacity slider, pin-to-home
@@ -102,6 +103,8 @@ com.msmobile.gsearch/
 ├── utils/
 │   └── PreviewPhone.kt            # Device + light/dark the previews render at
 └── widget/
+    ├── AppSuspension.kt           # Which buttons lead to an app paused by a time limit
+    ├── SuspensionCheckReceiver.kt # Alarm that re-checks that every 15 minutes or so
     ├── GSearchWidgetProvider.kt   # GlanceAppWidgetReceiver; name is the widget's identity
     ├── GSearchGlanceWidget.kt     # The bar, composed
     ├── GSearchBar.kt              # The pill itself, drawn through the PreviewCompat shims

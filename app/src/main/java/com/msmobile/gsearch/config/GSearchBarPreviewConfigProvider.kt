@@ -24,6 +24,7 @@ internal data class GSearchBarPreviewConfig(
     val opacity: Float,
     val wallpaperColor: Color? = null,
     val circleSize: Dp? = null,
+    val suspendedActions: Set<WidgetAction> = emptySet(),
 )
 
 /**
@@ -80,6 +81,13 @@ internal class GSearchBarPreviewConfigProvider :
             actions = listOf(WidgetAction.SEARCH),
             opacity = WidgetConfig.MAX_OPACITY_PERCENT.asOpacity(),
             circleSize = 67.dp,
+        ),
+        // One button faded next to normal ones, so the image shows the difference between them.
+        GSearchBarPreviewConfig(
+            configName = "Suspended Action",
+            actions = WidgetConfig.DEFAULT_ACTIONS,
+            opacity = WidgetConfig.DEFAULT_OPACITY_PERCENT.asOpacity(),
+            suspendedActions = setOf(WidgetAction.LENS),
         ),
     )
 
